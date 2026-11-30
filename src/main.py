@@ -243,11 +243,12 @@ async def lifespan(app: FastAPI):
     import asyncio
 
     async def auto_unban_task():
-        """定时任务：每小时检查并解禁429被禁用的token"""
+        """Every 5 minutes: bring back accounts whose rest is over (429 bans after 12 h, error bans after 30 min)."""
         while True:
             try:
-                await asyncio.sleep(3600)  # 每小时执行一次
+                await asyncio.sleep(300)
                 await token_manager.auto_unban_429_tokens()
+                await token_manager.auto_recover_error_bans()
             except Exception as e:
                 print(f"Auto-unban task error: {e}")
 

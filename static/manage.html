@@ -985,6 +985,19 @@
                     </div>
                 </div>
                 <p id="museLoginStatus" class="min-h-6 text-sm text-muted-foreground" role="status" aria-live="polite"></p>
+                <details id="museAddBox" class="muse-add" open>
+                    <summary class="cursor-pointer text-sm font-medium" data-i18n="muse.addTitle">Add an account from cookies</summary>
+                    <div class="muse-add-body">
+                        <p class="max-w-3xl text-xs leading-5 text-muted-foreground" data-i18n="muse.addHelp">Easier: use Sign in with Chrome above. Or paste the muse.ai cookies of an account you are already signed in to. hatch_sess and hatch_native_auth_device are required. Accepted: a Cookie header ("a=1; b=2"), a {"name": "value"} object, or a cookie export (JSON list, e.g. from EditThisCookie). Cookies that belong to an existing account refresh it.</p>
+                        <label class="muse-field"><span data-i18n="muse.addCookies">Cookies</span><textarea id="museAddCookies" rows="4" spellcheck="false" autocomplete="off" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"></textarea></label>
+                        <div class="muse-login">
+                            <label class="muse-field"><span data-i18n="muse.addLabel">Label</span><input id="museAddLabel" type="text" maxlength="100" autocomplete="off" class="block h-10 muse-label rounded-md border border-input bg-background px-3 text-sm"></label>
+                            <label class="muse-field"><span data-i18n="muse.addProxy">Proxy (optional)</span><input id="museAddProxy" type="text" maxlength="300" spellcheck="false" autocomplete="off" placeholder="socks5://127.0.0.1:1080" class="block h-10 muse-label rounded-md border border-input bg-background px-3 text-sm"></label>
+                            <button type="button" id="museAddSubmit" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-i18n="muse.addSubmit">Add account</button>
+                        </div>
+                        <p id="museAddStatus" class="min-h-6 text-sm text-muted-foreground" role="status" aria-live="polite"></p>
+                    </div>
+                </details>
                 <div class="relative w-full overflow-auto rounded-md border border-border">
                     <table class="w-full table-auto text-sm">
                         <thead class="bg-background">
@@ -994,6 +1007,7 @@
                                 <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="muse.colSession">Session until</th>
                                 <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="muse.colQuota">Quota</th>
                                 <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="muse.colError">Last error</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="muse.colActions">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="museAccountsBody" class="divide-y divide-border"></tbody>

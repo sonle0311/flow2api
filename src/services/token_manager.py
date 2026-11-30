@@ -1,6 +1,7 @@
 """Token manager for Flow2API with AT auto-refresh"""
 
 import asyncio
+import os
 import hashlib
 import re
 import secrets
@@ -17,6 +18,10 @@ from ..core.logger import debug_logger
 from ..core.monitoring import record_token_refresh
 from .flow_client import FlowClient
 from .proxy_manager import ProxyManager
+
+# Why an account was switched off by the error rule (a switch-off by hand carries no reason and stays off).
+ERROR_BAN_REASON = "consecutive_errors"
+DEFAULT_ERROR_BAN_REST_MINUTES = 30
 
 
 def normalize_browser_account_email(value: str) -> str:
@@ -1531,9 +1536,12 @@ class TokenManager:
         if stats and stats.consecutive_error_count >= admin_config.error_ban_threshold:
             debug_logger.log_warning(
                 f"[TOKEN_BAN] Token {token_id} consecutive error count ({stats.consecutive_error_count}) "
-                f"reached threshold ({admin_config.error_ban_threshold}), auto-disabling"
+                f"reached threshold ({admin_config.error_ban_threshold}), disabling it to rest"
             )
-            await self.disable_token(token_id)
+            # Marked with a reason (unlike a switch-off by hand) so that auto_recover_error_bans can bring it back.
+            await self.db.update_token(
+                token_id, is_active=False, ban_reason=ERROR_BAN_REASON, banned_at=datetime.now(timezone.utc)
+            )
 
     async def record_success(self, token_id: int):
         """Record successful request (reset consecutive error count)
@@ -1561,16 +1569,37 @@ class TokenManager:
 
     async def auto_unban_429_tokens(self):
         """Recover eligible 429 bans, revalidating current-Flow Cookie sessions."""
+        await self._recover_banned_tokens("429_rate_limit", timedelta(hours=12))
+
+    @staticmethod
+    def error_ban_rest() -> Optional[timedelta]:
+        """How long an account switched off by repeated errors rests (FLOW2API_ERROR_BAN_REST_MINUTES, 0 = never)."""
+        try:
+            minutes = float(os.environ.get("FLOW2API_ERROR_BAN_REST_MINUTES", DEFAULT_ERROR_BAN_REST_MINUTES))
+        except ValueError:
+            minutes = DEFAULT_ERROR_BAN_REST_MINUTES
+        return timedelta(minutes=minutes) if minutes > 0 else None
+
+    async def auto_recover_error_bans(self):
+        """Bring back accounts that were switched off after repeated errors once they have rested.
+
+        Their session is checked first, so an account that really needs a new sign-in stays off.
+        An account that fails again is switched off again for another rest.
+        """
+        rest = self.error_ban_rest()
+        if rest is not None:
+            await self._recover_banned_tokens(ERROR_BAN_REASON, rest)
+
+    async def _recover_banned_tokens(self, reason: str, rest: timedelta):
         all_tokens = await self.db.get_all_tokens()
         now = datetime.now(timezone.utc)
 
         for token in all_tokens:
-            if token.ban_reason != "429_rate_limit" or token.is_active or not token.banned_at:
+            if token.ban_reason != reason or token.is_active or not token.banned_at:
                 continue
             banned_at = self._as_utc(token.banned_at)
-            if now - banned_at < timedelta(hours=12):
+            if now - banned_at < rest:
                 continue
-
             updates: Dict[str, Any] = {}
             if self._is_frontend_session_at(token):
                 if not str(token.google_cookies or "").strip():
@@ -1605,8 +1634,8 @@ class TokenManager:
             elif token.at_expires and self._as_utc(token.at_expires) <= now:
                 continue
 
-            recovered = await self.db.recover_429_token(
-                token.id, token.banned_at, token.google_cookies, **updates
+            recovered = await self.db.recover_banned_token(
+                token.id, reason, token.banned_at, token.google_cookies, **updates
             )
             if recovered:
                 if updates:

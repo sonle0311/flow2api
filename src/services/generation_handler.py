@@ -2487,6 +2487,10 @@ class GenerationHandler:
             "public_error_user_quota_reached",
             "public_error_model_access_denied",
             "too much traffic",
+            # The connection to Flow was reset or timed out (libcurl errors such as 35 and 28): Flow or the
+            # network is under strain, which says nothing about this account. Measured 2026-11-30: a burst of
+            # these switched off three healthy accounts that worked again as soon as they were re-enabled.
+            "failed to perform, curl:",
             "error_no_slot_available",
             "打码服务资源不足",
             "打码服务资源阻塞",

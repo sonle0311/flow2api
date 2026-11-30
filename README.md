@@ -150,6 +150,8 @@ python main.py
 - `GET /metrics`：Prometheus 指标接口
 - `GET /api/tokens`：管理接口，返回 `at_expires`、`at_expired`、`at_expiring_within_1h`、`ban_reason`、`consecutive_error_count` 等 Token 状态
 
+账号被“连续错误”规则自动停用（连续错误达到管理设置里的阈值，默认 3 次）后不再永久关闭：`ban_reason` 记为 `consecutive_errors`，休息 30 分钟（环境变量 `FLOW2API_ERROR_BAN_REST_MINUTES`，0 表示不自动恢复）后，服务会先校验其登录态再自动启用，并清零错误计数；再次连续出错会再次休息。手动停用的账号不会被自动启用，429 停用仍休息 12 小时。到 Flow 的连接被重置或超时（libcurl 错误）、风控（`UNUSUAL_ACTIVITY`）、验证码问题都不计入连续错误；风控还会让该账号冷却 5 分钟起（连续触发则加倍，最长 1 小时）。
+
 Prometheus 可直接抓 `/metrics`。如果部署到 Kubernetes，建议只在集群内抓取，并在 Ingress/Gateway 层单独限制 `/metrics` 的外部访问。
 
 ### 输入图片上传缓存
@@ -168,7 +170,7 @@ Prometheus 可直接抓 `/metrics`。如果部署到 Kubernetes，建议只在�
 
 - **接入方式：** muse2api 作为独立进程运行（默认 `http://127.0.0.1:18610`），本服务通过 HTTP 调用它，不共享代码、浏览器或配置。在控制台的 **Muse** 页填写网关地址和 API Key（保存在表 `provider_settings`，接口从不返回密钥），点击“测试连接”检查连通性、Key 和驱动。muse2api 的驱动必须是 `browser` 才会真正访问 muse.ai；`mock` 驱动只返回假数据，测试页会警告。
 - **请求形式：** 与 Flow 的媒体模型一致，都走 `POST /v1/chat/completions` 或 `POST /v1/jobs`（带 `Idempotency-Key`）。`muse-chat` 等聊天模型原样转发（含 `tools`、`user`、流式）；`muse-image` 从最后一条用户消息取提示词和参考图（最多 4 张），可带 `size`、`n`；`muse-video` 取提示词和首帧图，可带 `duration`、`size`，由本服务轮询任务直到完成。结果是含 `![Generated Image](...)` 或 `<video>` 链接的聊天回复；链接指向本服务的 `/media/muse/{name}`，客户端无需访问网关地址。
-- **登录：** Muse 页的“用 Chrome 登录”会让网关在其所在机器上打开 Chrome；在 muse.ai 登录后会话 Cookie 自动导入网关账号（`POST /api/providers/muse/login`）。
+- **账号管理（Muse 页）：** 可以用“用 Chrome 登录”添加账号（会让网关在其所在机器上打开 Chrome，登录后会话 Cookie 自动导入），也可以粘贴 Cookie 添加（Cookie 请求头、`{name: value}` 对象或 EditThisCookie 的 JSON 导出，必须含 `hatch_sess` 和 `hatch_native_auth_device`；属于已有账号的 Cookie 会刷新该账号）。每个账号可以停用/启用、重置、续期会话、删除；会话过期的账号标为 `invalid`，需要重新登录。接口：`POST/PATCH/DELETE /api/providers/muse/accounts[/{id}]`、`POST …/{id}/reset|renew`、`POST/GET/DELETE /api/providers/muse/login`。Cookie 只发给网关，从不返回给浏览器。
 - **权限与日志：** 客户端 Key 的模型白名单同样适用（`muse-chat`、`muse-*`、`type:image`）；请求写入同一个请求日志，操作名为 `muse_chat`/`muse_image`/`muse_video`。Muse 请求不计入 Flow 的 credit 账本和 Flow 并发队列；客户端 Key 的速率和并发限制仍然生效。
 - **局限：** 质量、速度和额度取决于 muse.ai 与 muse2api（上游文档称其浏览器驱动尚需真实账号验证）；使用网页自动化可能违反 muse.ai 的服务条款，风险自负。
 

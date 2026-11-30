@@ -17,7 +17,7 @@ def completion(content):
 
 
 class Fake(BaseHTTPRequestHandler):
-    """scenario: ok | legacy | busy | budget | denied | restart | captcha_once | drop_once"""
+    """scenario: ok | legacy | busy | budget | denied | restart | captcha_once | drop_once | risk_once"""
     scenario = "ok"; calls = []; jobs = {}; idem = {}; busy_left = 0; polls = {}; failed_once = False; dropped = False; kind = "image"; live = 0; peak = 0
 
     @classmethod
@@ -60,6 +60,8 @@ class Fake(BaseHTTPRequestHandler):
             if Fake.polls[jid] == 1:
                 time.sleep(0.05)   # long enough for concurrent jobs to overlap
                 return self._send(200, {"id": jid, "status": "running"}, {"Retry-After": "5"})
+            if Fake.scenario == "risk_once" and Fake.jobs.get(jid) == 1:
+                return self._send(200, {"id": jid, "status": "failed", "model": "m", "error": {"message": "Flow rejected: PUBLIC_ERROR_UNUSUAL_ACTIVITY_TOO_MUCH_TRAFFIC", "code": "generation_failed", "status_code": 500}})
             if Fake.scenario == "restart" or (Fake.scenario == "captcha_once" and Fake.jobs.get(jid) == 1):
                 msg, code = ("server restarted", "server_restarted") if Fake.scenario == "restart" else ("reCAPTCHA evaluation failed", "upstream_error")
                 return self._send(200, {"id": jid, "status": "failed", "model": "m", "error": {"message": msg, "code": code, "status_code": 500}})
@@ -407,6 +409,25 @@ class WireTests(Base):
         self.assertLessEqual(len(self.posts()), 2, "only the first wave was sent")
         self.assertIn("chưa chạy", text)
         self.assertIn("hạn mức credit tháng", text)
+
+    def test_when_flow_answers_with_risk_control_the_batch_pauses_before_sending_more(self):
+        Fake.reset("risk_once")
+        code, text, _ = self.batch(self.named("risk", 3), "--parallel", "1")
+        self.assertEqual(code, 1)   # the first job failed
+        self.assertEqual(len(self.posts()), 3, "the other jobs still ran")
+        self.assertIn("Flow đang chặn vì quá nhiều request: chờ", text)
+        pauses = [s for s in self.sleeps if s >= 50]
+        self.assertGreaterEqual(len(pauses), 1, self.sleeps)   # (time does not pass here, so the later jobs wait too)
+        self.assertLessEqual(max(pauses), F.RISK_PAUSE_SECONDS[0])
+
+    def test_a_batch_without_risk_answers_never_pauses(self):
+        code, text, _ = self.batch(self.named("calm", 4), "--parallel", "2")
+        self.assertEqual(code, 0, text)
+        self.assertEqual([], [s for s in self.sleeps if s >= 50])
+        self.assertNotIn("Flow đang chặn", text)
+
+    def test_the_defaults_are_gentler_than_before(self):
+        self.assertEqual((4, 3), (F.DEFAULT_PARALLEL, F.MAX_PAR["video"]))
 
     def test_every_result_is_logged_next_to_the_jobs_file(self):
         code, _, path = self.batch(self.named("log", 2))

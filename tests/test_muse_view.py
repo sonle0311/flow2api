@@ -20,7 +20,7 @@ ACCOUNTS = [
 @pytest.fixture
 def muse_page(browser_page):
     page, base = browser_page
-    seen = {"put": [], "login_post": [], "login_delete": 0, "tests": 0}
+    seen = {"put": [], "login_post": [], "login_delete": 0, "tests": 0, "accounts": []}
     state = {"settings": dict(SETTINGS), "login": {"status": "idle", "message": "", "label": "", "created": None}, "probe": {
         "reachable": True, "api_key_ok": True, "admin_key_ok": True, "driver": "browser", "accounts": {"total": 2, "available": 1}}}
 
@@ -57,7 +57,29 @@ def muse_page(browser_page):
 
     page.route(re.compile(r"/api/providers/muse$"), settings)
     page.route(re.compile(r"/api/providers/muse/test$"), test)
-    page.route(re.compile(r"/api/providers/muse/accounts$"), lambda route: reply(route, {"success": True, "accounts": ACCOUNTS}))
+    def accounts(route):
+        request = route.request
+        if request.method == "POST":
+            seen["accounts"].append(("POST", json.loads(request.post_data)))
+            if state.get("import_error"):
+                reply(route, {"success": False, "message": state["import_error"]}, 400)
+            else:
+                reply(route, {"success": True, "created": state.get("import_created", True), "missing_cookies": [], "account": {"id": "acc_9", "label": "added"}})
+        else:
+            reply(route, {"success": True, "accounts": ACCOUNTS})
+
+    def account_one(route):
+        request = route.request
+        path = request.url.split("/api/providers/muse/accounts/")[1]
+        body = json.loads(request.post_data) if request.post_data else None
+        seen["accounts"].append((request.method, path, body))
+        if path.endswith("/renew") and state.get("renew_fails"):
+            reply(route, {"success": True, "ok": False, "error": "muse.ai redirected to login"})
+        else:
+            reply(route, {"success": True, "ok": True, "account": {"id": "acc_1"}, "deleted": "acc_1"})
+
+    page.route(re.compile(r"/api/providers/muse/accounts$"), accounts)
+    page.route(re.compile(r"/api/providers/muse/accounts/acc_[A-Za-z0-9]+(/(reset|renew))?$"), account_one)
     page.route(re.compile(r"/api/providers/muse/login$"), login)
     open_page(page, base + "/manage#muse")
     playwright_api.expect(page.locator("#panelMuse")).to_be_visible()
@@ -142,6 +164,93 @@ def test_accounts_show_status_expiry_quota_and_the_last_error(muse_page):
     assert "me@example.test" in first and "active" in first and "12%" in first
     assert "invalid" in second and "session expired" in second
     assert "bg-red-50" in rows.nth(1).locator("span").first.get_attribute("class")
+
+
+def test_the_add_account_form_is_open_and_explains_what_to_paste(muse_page):
+    page, _, _ = muse_page
+    assert page.locator("#museAddBox").evaluate("el => el.open")
+    text = page.locator("#museAddBox").inner_text()
+    assert "hatch_sess" in text and "hatch_native_auth_device" in text and "Sign in with Chrome" in text
+
+
+def test_pasted_cookies_are_sent_as_text_or_parsed_json_with_the_label_and_proxy(muse_page):
+    page, seen, _ = muse_page
+    page.locator("#museAddCookies").fill("hatch_sess=aaa; hatch_native_auth_device=bbb")
+    page.locator("#museAddLabel").fill("work")
+    page.locator("#museAddProxy").fill("socks5://127.0.0.1:1080")
+    page.locator("#museAddSubmit").click()
+    playwright_api.expect(page.locator("#museAddStatus")).to_have_text("Added the account added.")
+    assert seen["accounts"][-1] == ("POST", {"label": "work", "cookies": "hatch_sess=aaa; hatch_native_auth_device=bbb", "proxy": "socks5://127.0.0.1:1080"})
+    assert page.locator("#museAddCookies").input_value() == ""
+    page.locator("#museAddCookies").fill('[{"name": "hatch_sess", "value": "aaa"}]')
+    page.locator("#museAddSubmit").click()
+    playwright_api.expect(page.locator("#museAddStatus")).to_have_text("Added the account added.")
+    assert seen["accounts"][-1][1]["cookies"] == [{"name": "hatch_sess", "value": "aaa"}]
+
+
+def test_an_existing_account_is_reported_as_updated_and_a_server_refusal_is_shown(muse_page):
+    page, seen, state = muse_page
+    state["import_created"] = False
+    page.locator("#museAddCookies").fill("hatch_sess=aaa; hatch_native_auth_device=bbb")
+    page.locator("#museAddSubmit").click()
+    playwright_api.expect(page.locator("#museAddStatus")).to_have_text("Updated the account added.")
+    state["import_error"] = "missing session cookies: hatch_native_auth_device"
+    page.locator("#museAddCookies").fill("hatch_sess=aaa")
+    page.locator("#museAddSubmit").click()
+    playwright_api.expect(page.locator("#museAddStatus")).to_have_text("Could not add the account: missing session cookies: hatch_native_auth_device")
+    assert page.locator("#museAddCookies").input_value() == "hatch_sess=aaa"  # what was typed is kept for a retry
+
+
+def test_an_empty_cookie_box_is_refused_without_calling_the_server(muse_page):
+    page, seen, _ = muse_page
+    page.locator("#museAddSubmit").click()
+    playwright_api.expect(page.locator("#museAddStatus")).to_have_text("Paste the cookies first.")
+    assert seen["accounts"] == []
+
+
+def test_each_account_row_has_the_actions_that_make_sense_for_it(muse_page):
+    page, _, _ = muse_page
+    rows = page.locator("#museAccountsBody tr")
+    healthy = [b.get_attribute("data-muse-action") for b in rows.nth(0).locator("button").all()]
+    invalid = [b.get_attribute("data-muse-action") for b in rows.nth(1).locator("button").all()]
+    assert healthy == ["disable", "renew", "delete"]
+    assert invalid == ["disable", "reset", "renew", "delete"]
+    assert "sign in again" in rows.nth(1).inner_text()
+    assert "sign in again" not in rows.nth(0).inner_text()
+
+
+def test_actions_call_the_matching_route(muse_page):
+    page, seen, _ = muse_page
+    row = page.locator("#museAccountsBody tr").nth(1)
+    row.locator('button[data-muse-action="disable"]').click()
+    playwright_api.expect(page.locator("#museAccountsStatus")).to_have_text("Done.")
+    assert seen["accounts"][-1] == ("PATCH", "acc_2", {"enabled": False})
+    row.locator('button[data-muse-action="reset"]').click()
+    playwright_api.expect(page.locator("#museAccountsStatus")).to_have_text("Done.")
+    assert seen["accounts"][-1][:2] == ("POST", "acc_2/reset")
+    row.locator('button[data-muse-action="renew"]').click()
+    playwright_api.expect(page.locator("#museAccountsStatus")).to_have_text("Session renewed.")
+
+
+def test_a_failed_renewal_says_why(muse_page):
+    page, _, state = muse_page
+    state["renew_fails"] = True
+    page.locator('#museAccountsBody tr').nth(1).locator('button[data-muse-action="renew"]').click()
+    playwright_api.expect(page.locator("#museAccountsStatus")).to_have_text("Renewal failed: muse.ai redirected to login")
+
+
+def test_deleting_an_account_asks_first_and_does_nothing_when_declined(muse_page):
+    page, seen, _ = muse_page
+    messages = []
+    page.once("dialog", lambda dialog: (messages.append(dialog.message), dialog.dismiss()))
+    page.locator('#museAccountsBody tr').nth(0).locator('button[data-muse-action="delete"]').click()
+    page.wait_for_timeout(300)
+    assert "me@example.test" in messages[0]
+    assert not any(call[0] == "DELETE" for call in seen["accounts"])
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator('#museAccountsBody tr').nth(0).locator('button[data-muse-action="delete"]').click()
+    playwright_api.expect(page.locator("#museAccountsStatus")).to_have_text("Done.")
+    assert seen["accounts"][-1][:2] == ("DELETE", "acc_1")
 
 
 def test_sign_in_with_chrome_starts_the_login_and_follows_it_until_done(muse_page):

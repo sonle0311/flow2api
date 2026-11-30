@@ -41,6 +41,7 @@ POLL_SECONDS = 3.0
 KEEPALIVE_SECONDS = 15.0
 # A file name from the gateway: no path separators, and not "." or "..".
 MEDIA_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+ACCOUNT_ID_RE = re.compile(r"acc_[A-Za-z0-9]{1,40}")
 
 
 def _text_of(content: Any) -> str:
@@ -449,22 +450,59 @@ class MuseProvider(Provider):
             result.setdefault("error", exc.message)
         return result
 
+    @staticmethod
+    def _account_summary(item: Dict[str, Any]) -> Dict[str, Any]:
+        """An account as the console shows it: no cookie values, no proxy address (it may hold a password)."""
+        expires = [value for value in (item.get("cookie_expires") or {}).values() if isinstance(value, (int, float))]
+        return {
+            "id": item.get("id"), "label": item.get("label"), "status": item.get("status"),
+            "enabled": item.get("enabled"), "cooldown_until": item.get("cooldown_until"),
+            "last_error": item.get("last_error"), "last_used_at": item.get("last_used_at"),
+            "success_count": item.get("success_count"), "fail_count": item.get("fail_count"),
+            "proxy": bool(item.get("proxy")), "session_expires": min(expires) if expires else None,
+            "quota": (item.get("meta") or {}).get("quota"),
+        }
+
+    @staticmethod
+    def _account_path(account_id: str) -> str:
+        if not ACCOUNT_ID_RE.fullmatch(str(account_id or "")):
+            raise ProviderError("Not found.", status_code=404, error_type="invalid_request_error", code="not_found")
+        return f"/admin/accounts/{account_id}"
+
     async def accounts(self) -> List[Dict[str, Any]]:
         payload = await self._json("GET", "/admin/accounts", timeout=15, admin=True)
-        accounts = []
-        for item in (payload or {}).get("data", []):
-            if not isinstance(item, dict):
-                continue
-            expires = [value for value in (item.get("cookie_expires") or {}).values() if isinstance(value, (int, float))]
-            accounts.append({
-                "id": item.get("id"), "label": item.get("label"), "status": item.get("status"),
-                "enabled": item.get("enabled"), "cooldown_until": item.get("cooldown_until"),
-                "last_error": item.get("last_error"), "last_used_at": item.get("last_used_at"),
-                "success_count": item.get("success_count"), "fail_count": item.get("fail_count"),
-                "proxy": bool(item.get("proxy")), "session_expires": min(expires) if expires else None,
-                "quota": (item.get("meta") or {}).get("quota"),
-            })
-        return accounts
+        return [self._account_summary(item) for item in (payload or {}).get("data", []) if isinstance(item, dict)]
+
+    async def account_import(self, label: str, cookies: Any, proxy: str = "") -> Dict[str, Any]:
+        """Add an account from pasted cookies, or refresh the one those cookies belong to."""
+        body: Dict[str, Any] = {"label": label, "cookies": cookies}
+        if proxy:
+            body["proxy"] = proxy
+        payload = await self._json("POST", "/admin/accounts/import", timeout=30, body=body, admin=True)
+        payload = payload if isinstance(payload, dict) else {}
+        return {
+            "created": bool(payload.get("created")),
+            "missing_cookies": payload.get("missing_cookies") or [],
+            "account": self._account_summary(payload.get("account") or {}),
+        }
+
+    async def account_update(self, account_id: str, changes: Dict[str, Any]) -> Dict[str, Any]:
+        payload = await self._json("PATCH", self._account_path(account_id), timeout=20, body=changes, admin=True)
+        return self._account_summary((payload or {}).get("account") or {})
+
+    async def account_delete(self, account_id: str) -> None:
+        await self._json("DELETE", self._account_path(account_id), timeout=20, admin=True)
+
+    async def account_reset(self, account_id: str) -> Dict[str, Any]:
+        """Give an account that failed another chance (clears its error and cooldown)."""
+        payload = await self._json("POST", self._account_path(account_id) + "/reset", timeout=20, admin=True)
+        return self._account_summary((payload or {}).get("account") or {})
+
+    async def account_renew(self, account_id: str) -> Dict[str, Any]:
+        """Ask the gateway to renew the account's session and wake its machine."""
+        payload = await self._json("POST", self._account_path(account_id) + "/renew", timeout=60, admin=True)
+        payload = payload if isinstance(payload, dict) else {}
+        return {"ok": bool(payload.get("ok")), "error": payload.get("error")}
 
     async def login_start(self, label: str, timeout: float) -> Dict[str, Any]:
         return await self._json("POST", "/admin/login", timeout=40, body={"label": label, "timeout": timeout}, admin=True)

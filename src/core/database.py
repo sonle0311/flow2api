@@ -1406,8 +1406,8 @@ class Database:
             )
             await db.commit()
 
-    async def recover_429_token(
-        self, token_id: int, expected_banned_at: datetime, expected_cookies: str,
+    async def recover_banned_token(
+        self, token_id: int, reason: str, expected_banned_at: datetime, expected_cookies: str,
         **validated_session,
     ) -> bool:
         """Recover only the exact ban/Cookie snapshot that was validated."""
@@ -1422,9 +1422,9 @@ class Database:
         async with self._connect(write=True) as db:
             cursor = await db.execute(
                 f"UPDATE tokens SET {', '.join(assignments)} "
-                "WHERE id = ? AND is_active = 0 AND ban_reason = '429_rate_limit' "
+                "WHERE id = ? AND is_active = 0 AND ban_reason = ? "
                 "AND banned_at = ? AND COALESCE(google_cookies, '') = ?",
-                [*validated_session.values(), token_id,
+                [*validated_session.values(), token_id, reason,
                  expected_banned_at.isoformat(sep=" "), expected_cookies or ""],
             )
             await db.commit()

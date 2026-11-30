@@ -15,6 +15,13 @@
 .muse-login{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem}
 .muse-label{width:14rem;max-width:100%}
 .muse-accounts{margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--c-line)}
+.muse-add{border:1px solid var(--c-line);border-radius:.5rem;padding:.75rem 1rem}
+.muse-add-body>*+*{margin-top:.75rem}.muse-add-body{padding-top:.75rem}
+.muse-actions{display:flex;flex-wrap:wrap;gap:.25rem}
+.muse-actions button{height:1.75rem;border:1px solid var(--c-line-strong);border-radius:.375rem;padding:0 .5rem;font-size:.75rem;background:transparent;color:inherit;cursor:pointer}
+.muse-actions button:hover{background:rgb(127 127 127 / .2)}
+.muse-actions button[data-danger]:hover{background:rgb(220 38 38 / .15);color:#f87171}
+.muse-hint{display:block;font-size:.7rem;color:#fbbf24}
 @media (max-width:640px){.muse-timeouts{grid-template-columns:1fr}}`;
     const style = document.createElement('style');
     style.textContent = STYLE;
@@ -152,22 +159,89 @@
             const quota = a.quota && typeof a.quota === 'object' ? (a.quota.percent !== undefined ? a.quota.percent + '%' : (a.quota.plan || '-')) : '-';
             const status = a.enabled === false ? t('muse.disabled') : (a.status || '-');
             const bad = a.status && a.status !== 'active';
-            return `<tr><td class="py-2.5 px-3">${esc(a.label || a.id)}</td>
-                <td class="py-2.5 px-3"><span class="inline-flex items-center rounded px-2 py-0.5 text-xs ${bad || a.enabled === false ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">${esc(status)}</span></td>
+            const actions = [
+                a.enabled === false ? ['enable', t('muse.actionEnable')] : ['disable', t('muse.actionDisable')],
+                ...(bad ? [['reset', t('muse.actionReset')]] : []),
+                ['renew', t('muse.actionRenew')],
+                ['delete', t('muse.actionDelete'), true],
+            ].map(([action, label, danger]) => `<button type="button" data-muse-action="${action}" data-id="${esc(a.id)}" data-label="${esc(a.label || a.id)}"${danger ? ' data-danger' : ''}>${esc(label)}</button>`).join('');
+            const hint = a.status === 'invalid' ? `<span class="muse-hint">${esc(t('muse.needsLogin'))}</span>` : '';
+            return `<tr><td class="py-2.5 px-3">${esc(a.label || a.id)}${a.proxy ? ' <span class="text-xs text-muted-foreground">(proxy)</span>' : ''}</td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center rounded px-2 py-0.5 text-xs ${bad || a.enabled === false ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">${esc(status)}</span>${hint}</td>
                 <td class="py-2.5 px-3 text-xs text-muted-foreground">${esc(when(a.session_expires))}</td>
                 <td class="py-2.5 px-3 text-xs">${esc(quota)}</td>
-                <td class="py-2.5 px-3 text-xs text-muted-foreground" title="${esc(a.last_error || '')}">${esc(String(a.last_error || '-').slice(0, 80))}</td></tr>`;
+                <td class="py-2.5 px-3 text-xs text-muted-foreground" title="${esc(a.last_error || '')}">${esc(String(a.last_error || '-').slice(0, 80))}</td>
+                <td class="py-2.5 px-3"><div class="muse-actions">${actions}</div></td></tr>`;
         }).join('');
     }
 
-    async function loadAccounts() {
+    async function loadAccounts(keepMessage) {
         try {
             const result = await call('/api/providers/muse/accounts');
             if (!result.ok) { say('museAccountsStatus', t('muse.accountsFailed {error}', {error: fail(result)}), 'error'); renderAccounts([]); return; }
-            say('museAccountsStatus', '');
+            if (!keepMessage) say('museAccountsStatus', '');
             renderAccounts(result.body.accounts || []);
         } catch (error) {
             say('museAccountsStatus', t('muse.accountsFailed {error}', {error: error.message}), 'error');
+        }
+    }
+
+    async function accountAction(action, id, label) {
+        if (action === 'delete' && !confirm(t('muse.confirmDelete {label}', {label}))) return;
+        const base = '/api/providers/muse/accounts/' + encodeURIComponent(id);
+        const request = {
+            enable: [base, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({enabled: true})}],
+            disable: [base, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({enabled: false})}],
+            reset: [base + '/reset', {method: 'POST'}],
+            renew: [base + '/renew', {method: 'POST'}],
+            delete: [base, {method: 'DELETE'}],
+        }[action];
+        if (!request) return;
+        say('museAccountsStatus', t('muse.working'));
+        try {
+            const result = await call(request[0], request[1]);
+            if (!result.ok) { say('museAccountsStatus', t('muse.actionFailed {error}', {error: fail(result)}), 'error'); return; }
+            if (action === 'renew' && result.body.ok === false) {
+                say('museAccountsStatus', t('muse.renewFailed {error}', {error: result.body.error || ''}), 'error');
+            } else {
+                say('museAccountsStatus', action === 'renew' ? t('muse.renewOk') : t('muse.actionDone'));
+            }
+            loadAccounts(true);
+        } catch (error) {
+            say('museAccountsStatus', t('muse.actionFailed {error}', {error: error.message}), 'error');
+        }
+    }
+
+    // The cookies box takes a Cookie header, a JSON object, or a JSON cookie export.
+    function parseCookies(text) {
+        const value = text.trim();
+        if (/^[\[{]/.test(value)) {
+            try { return JSON.parse(value); } catch (_) { /* fall through: let the server say what is wrong */ }
+        }
+        return value;
+    }
+
+    async function addAccount() {
+        const box = byId('museAddCookies');
+        if (!box.value.trim()) { say('museAddStatus', t('muse.addEmpty'), 'error'); return; }
+        say('museAddStatus', t('muse.working'));
+        try {
+            const result = await call('/api/providers/muse/accounts', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({label: byId('museAddLabel').value.trim(), cookies: parseCookies(box.value), proxy: byId('museAddProxy').value.trim()}),
+            });
+            if (!result.ok) {
+                const detail = Array.isArray(result.body.detail) ? t('muse.addInvalid') : fail(result);
+                say('museAddStatus', t('muse.addFailed {error}', {error: detail}), 'error');
+                return;
+            }
+            const label = (result.body.account && result.body.account.label) || '';
+            say('museAddStatus', result.body.created ? t('muse.addCreated {label}', {label}) : t('muse.addUpdated {label}', {label}));
+            box.value = '';
+            byId('museAddLabel').value = '';
+            loadAccounts();
+        } catch (error) {
+            say('museAddStatus', t('muse.addFailed {error}', {error: error.message}), 'error');
         }
     }
 
@@ -230,6 +304,11 @@
         if (wired) return;
         wired = true;
         byId('museSave').addEventListener('click', save);
+        byId('museAddSubmit').addEventListener('click', addAccount);
+        byId('museAccountsBody').addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-muse-action]');
+            if (button) accountAction(button.dataset.museAction, button.dataset.id, button.dataset.label);
+        });
         byId('museTest').addEventListener('click', runTest);
         byId('museRefresh').addEventListener('click', loadAccounts);
         byId('museLogin').addEventListener('click', startLogin);

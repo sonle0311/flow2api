@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..providers.base import ProviderError
 from ..providers.muse import DEFAULT_BASE_URL, DEFAULT_TIMEOUTS, MuseProvider, STATIC_MODELS, validated_settings
@@ -15,6 +16,7 @@ from . import provider_chat
 from .admin import verify_admin_token
 
 router = APIRouter()
+MAX_COOKIE_BYTES = 60000
 store: Optional[ProviderSettingsStore] = None
 
 
@@ -96,6 +98,77 @@ async def muse_accounts(token: str = Depends(verify_admin_token)):
         return {"success": True, "accounts": await _muse().accounts()}
     except ProviderError as exc:
         return _failure(exc)
+
+
+class MuseAccountImport(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str = Field(default="", max_length=100)
+    # A Cookie header string ("a=1; b=2"), a {"name": "value"} object, or a cookie export (a list of objects).
+    cookies: Any
+    proxy: str = Field(default="", max_length=300)
+
+    @field_validator("cookies")
+    @classmethod
+    def _cookies_are_a_reasonable_size(cls, value):
+        if not isinstance(value, (str, dict, list)) or not value:
+            raise ValueError("cookies must be a non-empty string, object or list")
+        if len(json.dumps(value)) > MAX_COOKIE_BYTES:
+            raise ValueError("cookies are too large")
+        return value
+
+
+class MuseAccountUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: Optional[bool] = None
+    label: Optional[str] = Field(default=None, max_length=100)
+    proxy: Optional[str] = Field(default=None, max_length=300)
+
+
+async def _account_action(call):
+    try:
+        return {"success": True, **await call()}
+    except ProviderError as exc:
+        return _failure(exc)
+
+
+@router.post("/api/providers/muse/accounts")
+async def muse_account_import(request: MuseAccountImport, token: str = Depends(verify_admin_token)):
+    """Add an account from pasted cookies (or refresh the account they belong to). Cookies are never echoed back."""
+    return await _account_action(lambda: _muse().account_import(request.label, request.cookies, request.proxy))
+
+
+@router.patch("/api/providers/muse/accounts/{account_id}")
+async def muse_account_update(account_id: str, request: MuseAccountUpdate, token: str = Depends(verify_admin_token)):
+    changes = request.model_dump(exclude_unset=True)
+    if not changes:
+        return JSONResponse(status_code=400, content={"success": False, "message": "Nothing to change.", "code": "invalid_settings"})
+
+    async def call():
+        return {"account": await _muse().account_update(account_id, changes)}
+
+    return await _account_action(call)
+
+
+@router.delete("/api/providers/muse/accounts/{account_id}")
+async def muse_account_delete(account_id: str, token: str = Depends(verify_admin_token)):
+    async def call():
+        await _muse().account_delete(account_id)
+        return {"deleted": account_id}
+
+    return await _account_action(call)
+
+
+@router.post("/api/providers/muse/accounts/{account_id}/reset")
+async def muse_account_reset(account_id: str, token: str = Depends(verify_admin_token)):
+    async def call():
+        return {"account": await _muse().account_reset(account_id)}
+
+    return await _account_action(call)
+
+
+@router.post("/api/providers/muse/accounts/{account_id}/renew")
+async def muse_account_renew(account_id: str, token: str = Depends(verify_admin_token)):
+    return await _account_action(lambda: _muse().account_renew(account_id))
 
 
 @router.post("/api/providers/muse/login")

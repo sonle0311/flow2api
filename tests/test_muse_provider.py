@@ -86,6 +86,26 @@ class FakeGateway:
                 "cooldown_until": 0.0, "last_error": None, "last_used_at": 1.0, "success_count": 2, "fail_count": 0}]})
         if path == "/admin/login":
             return httpx.Response(200, json={"status": "waiting", "message": "open", "account_id": None, "created": None, "label": body.get("label") if body else ""})
+        if path == "/admin/accounts/import":
+            cookies = body.get("cookies")
+            text = cookies if isinstance(cookies, str) else json.dumps(cookies)
+            missing = [name for name in ("hatch_sess", "hatch_native_auth_device") if name not in text]
+            if missing:
+                return httpx.Response(400, json={"error": {"message": "missing session cookies: " + ", ".join(missing), "code": "invalid_request"}})
+            created = "known-device" not in text
+            return httpx.Response(200, json={"created": created, "missing_cookies": [], "account": {
+                "id": "acc_new" if created else "acc_1", "label": body.get("label") or "muse", "status": "active", "enabled": True,
+                "cookies": {"hatch_sess": "abcd...wxyz"}, "cookie_expires": {}, "proxy": "", "meta": {}}})
+        if path.startswith("/admin/accounts/acc_"):
+            if request.method == "PATCH":
+                return httpx.Response(200, json={"account": {"id": "acc_1", "label": body.get("label", "me@example.test"), "status": "active",
+                                                              "enabled": body.get("enabled", True), "proxy": body.get("proxy", ""), "cookies": {"hatch_sess": "x"}, "meta": {}}})
+            if request.method == "DELETE":
+                return httpx.Response(200, json={"deleted": path.rsplit("/", 1)[-1]})
+            if path.endswith("/reset"):
+                return httpx.Response(200, json={"account": {"id": "acc_1", "label": "me@example.test", "status": "active", "enabled": True, "cookies": {"hatch_sess": "x"}, "meta": {}}})
+            if path.endswith("/renew"):
+                return httpx.Response(200, json={"ok": False, "error": "muse.ai redirected to login", "meta": {"secret": "no"}})
         return httpx.Response(404, json={"error": {"message": f"unexpected {path}"}})
 
 
@@ -505,6 +525,73 @@ class AdminTests(MuseCase):
         await self.provider.close()
         response = await self.client.get("/api/providers/muse/accounts", headers=self.admin_headers())
         self.assertEqual((502, False), (response.status_code, response.json()["success"]))
+
+    async def test_an_account_is_added_from_pasted_cookies_in_any_of_the_three_formats(self):
+        await self.enable()
+        formats = (
+            "hatch_sess=aaa; hatch_native_auth_device=bbb",
+            {"hatch_sess": "aaa", "hatch_native_auth_device": "bbb"},
+            [{"name": "hatch_sess", "value": "aaa"}, {"name": "hatch_native_auth_device", "value": "bbb"}],
+        )
+        for cookies in formats:
+            response = await self.client.post("/api/providers/muse/accounts", headers=self.admin_headers(), json={"label": "me", "cookies": cookies})
+            self.assertEqual(200, response.status_code, response.text)
+            body = response.json()
+            self.assertEqual((True, "acc_new", "me", []), (body["created"], body["account"]["id"], body["account"]["label"], body["missing_cookies"]))
+            self.assertNotIn("aaa", response.text)
+            self.assertNotIn("cookies", body["account"])
+        sent = [r for r in self.gateway.requests if r.path == "/admin/accounts/import"]
+        self.assertEqual(formats[0], sent[0].body["cookies"])
+        self.assertEqual("Bearer gateway-key", sent[0].headers["authorization"])
+
+    async def test_cookies_that_belong_to_a_known_account_refresh_it(self):
+        await self.enable()
+        response = await self.client.post("/api/providers/muse/accounts", headers=self.admin_headers(),
+                                          json={"cookies": "hatch_sess=a; hatch_native_auth_device=known-device"})
+        self.assertEqual((False, "acc_1"), (response.json()["created"], response.json()["account"]["id"]))
+
+    async def test_missing_cookies_are_refused_with_the_gateways_reason_and_bad_input_is_rejected_here(self):
+        await self.enable()
+        refused = await self.client.post("/api/providers/muse/accounts", headers=self.admin_headers(), json={"cookies": "hatch_sess=a"})
+        self.assertEqual((400, False), (refused.status_code, refused.json()["success"]))
+        self.assertIn("hatch_native_auth_device", refused.json()["message"])
+        before = len(self.gateway.requests)
+        for payload in ({"cookies": ""}, {"cookies": 5}, {"cookies": []}, {"cookies": "x" * 70000}, {"cookies": "a=1", "extra": 1}, {"label": "x" * 101, "cookies": "a=1"}):
+            response = await self.client.post("/api/providers/muse/accounts", headers=self.admin_headers(), json=payload)
+            self.assertEqual(422, response.status_code, str(payload)[:60])
+        self.assertEqual(before, len(self.gateway.requests))
+
+    async def test_an_account_can_be_disabled_renamed_reset_renewed_and_deleted(self):
+        await self.enable()
+        headers = self.admin_headers()
+        updated = await self.client.patch("/api/providers/muse/accounts/acc_1", headers=headers, json={"enabled": False, "label": "spare", "proxy": "socks5://u:pw@h:1"})
+        self.assertEqual((200, False, "spare", True), (updated.status_code, updated.json()["account"]["enabled"], updated.json()["account"]["label"], updated.json()["account"]["proxy"]))
+        self.assertNotIn("pw", updated.text)
+        sent = next(r for r in self.gateway.requests if r.method == "PATCH")
+        self.assertEqual({"enabled": False, "label": "spare", "proxy": "socks5://u:pw@h:1"}, sent.body)
+        self.assertEqual(400, (await self.client.patch("/api/providers/muse/accounts/acc_1", headers=headers, json={})).status_code)
+        reset = await self.client.post("/api/providers/muse/accounts/acc_1/reset", headers=headers)
+        self.assertEqual("active", reset.json()["account"]["status"])
+        renewed = await self.client.post("/api/providers/muse/accounts/acc_1/renew", headers=headers)
+        self.assertEqual((False, "muse.ai redirected to login"), (renewed.json()["ok"], renewed.json()["error"]))
+        self.assertNotIn("secret", renewed.text)
+        deleted = await self.client.delete("/api/providers/muse/accounts/acc_1", headers=headers)
+        self.assertEqual((200, "acc_1"), (deleted.status_code, deleted.json()["deleted"]))
+
+    async def test_an_account_id_that_is_not_an_account_id_never_reaches_the_gateway(self):
+        await self.enable()
+        before = len(self.gateway.requests)
+        for bad in ("..%2Flogin", "acc_1%2F..%2Fkeys", "x", "acc_", "acc_" + "a" * 60):
+            for method in ("DELETE", "PATCH"):
+                response = await self.client.request(method, f"/api/providers/muse/accounts/{bad}", headers=self.admin_headers(), json={"enabled": True})
+                self.assertIn(response.status_code, (404, 405, 422), (method, bad))
+        self.assertEqual(before, len(self.gateway.requests))
+
+    async def test_account_routes_need_an_admin_session(self):
+        for method, path in (("POST", "/api/providers/muse/accounts"), ("PATCH", "/api/providers/muse/accounts/acc_1"),
+                             ("DELETE", "/api/providers/muse/accounts/acc_1"), ("POST", "/api/providers/muse/accounts/acc_1/reset"),
+                             ("POST", "/api/providers/muse/accounts/acc_1/renew")):
+            self.assertIn((await self.client.request(method, path, json={})).status_code, (401, 403, 422), path)
 
 
 class HelperTests(unittest.TestCase):

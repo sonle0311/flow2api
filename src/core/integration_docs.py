@@ -285,6 +285,28 @@ _add("DELETE /api/providers/muse/login", ("Cancel the Muse sign-in", "Hủy đă
      ("Closes the Chrome window of a sign-in that is still waiting and returns its final state.",
       "Đóng cửa sổ Chrome của lần đăng nhập còn đang chờ và trả trạng thái cuối.",
       "关闭仍在等待中的登录所用的 Chrome 窗口，并返回最终状态。"))
+_add("POST /api/providers/muse/accounts", ("Add a muse.ai account from cookies", "Thêm tài khoản muse.ai từ cookie", "用 Cookie 添加 muse.ai 账号"),
+     ("Body {label, cookies, proxy}. cookies is a Cookie header string (\"a=1; b=2\"), a {name: value} object or a cookie export (a list of objects such as EditThisCookie's). The cookies hatch_sess and hatch_native_auth_device are required; a missing one returns HTTP 400. Cookies that belong to an account the gateway already has refresh that account (created is false) and make it usable again. The cookies are sent to the gateway and never returned.",
+      "Body {label, cookies, proxy}. cookies là chuỗi header Cookie (\"a=1; b=2\"), đối tượng {tên: giá trị} hoặc bản xuất cookie (danh sách đối tượng, ví dụ của EditThisCookie). Bắt buộc có hatch_sess và hatch_native_auth_device; thiếu một cái trả HTTP 400. Cookie thuộc tài khoản cổng đã có thì làm mới tài khoản đó (created là false) và dùng lại được. Cookie chỉ gửi cho cổng, không bao giờ trả lại.",
+      "请求体 {label, cookies, proxy}。cookies 可以是 Cookie 请求头字符串（\"a=1; b=2\"）、{名称: 值} 对象，或 Cookie 导出（如 EditThisCookie 的对象列表）。必须包含 hatch_sess 和 hatch_native_auth_device，缺少任一返回 HTTP 400。属于网关已有账号的 Cookie 会刷新该账号（created 为 false）并使其重新可用。Cookie 只发送给网关，不会返回。"),
+     body={"label": "<ACCOUNT_LABEL>", "cookies": "hatch_sess=<VALUE>; hatch_native_auth_device=<VALUE>", "proxy": ""})
+_add("PATCH /api/providers/muse/accounts/{account_id}", ("Change a muse.ai account", "Sửa tài khoản muse.ai", "修改 muse.ai 账号"),
+     ("Send only what changes: enabled (false stops the gateway using the account), label, proxy (empty means the gateway's own network; an address such as socks5://host:port routes this account through it). account_id comes from the account list and looks like acc_xxxx; anything else is HTTP 404.",
+      "Chỉ gửi phần đổi: enabled (false là cổng ngừng dùng tài khoản), label, proxy (rỗng là mạng của cổng; địa chỉ như socks5://host:port là đi qua proxy đó). account_id lấy từ danh sách tài khoản, dạng acc_xxxx; giá trị khác trả HTTP 404.",
+      "只发送要修改的内容：enabled（false 表示网关不再使用该账号）、label、proxy（空表示使用网关自己的网络；如 socks5://host:port 则该账号走此代理）。account_id 来自账号列表，形如 acc_xxxx，其他值返回 HTTP 404。"),
+     body={"enabled": False})
+_add("DELETE /api/providers/muse/accounts/{account_id}", ("Delete a muse.ai account from the gateway", "Xóa tài khoản muse.ai khỏi cổng", "从网关删除 muse.ai 账号"),
+     ("Removes the account and its saved cookies from the gateway. It cannot be undone; sign in again to add it back.",
+      "Xóa tài khoản và cookie đã lưu khỏi cổng. Không hoàn tác được; muốn dùng lại phải đăng nhập lại.",
+      "从网关删除该账号及其已保存的 Cookie，无法撤销；需要重新登录才能再添加。"))
+_add("POST /api/providers/muse/accounts/{account_id}/reset", ("Give a muse.ai account another chance", "Cho tài khoản muse.ai thêm cơ hội", "重置 muse.ai 账号状态"),
+     ("Clears the account's error, cooldown and blocks so the gateway tries it again. It does not fix expired cookies: an account marked invalid because the session ended needs a new sign-in.",
+      "Xóa lỗi, thời gian nghỉ và chặn của tài khoản để cổng thử lại. Không sửa được cookie hết hạn: tài khoản bị đánh dấu invalid vì phiên đã hết cần đăng nhập lại.",
+      "清除账号的错误、冷却和限制，让网关重新尝试。无法修复已过期的 Cookie：因会话结束而被标记为 invalid 的账号需要重新登录。"))
+_add("POST /api/providers/muse/accounts/{account_id}/renew", ("Renew a muse.ai session", "Gia hạn phiên muse.ai", "续期 muse.ai 会话"),
+     ("Asks the gateway to renew the account's session cookies and wake its machine. Returns ok, and error when the session is no longer valid (the account is then marked invalid).",
+      "Yêu cầu cổng gia hạn cookie phiên của tài khoản và đánh thức máy của nó. Trả ok, và error khi phiên không còn hợp lệ (tài khoản khi đó bị đánh dấu invalid).",
+      "让网关续期该账号的会话 Cookie 并唤醒其机器。返回 ok；会话已失效时返回 error（账号随后被标记为 invalid）。"))
 _add("GET /media/muse/{name}", ("Download a file made by Muse", "Tải tệp do Muse tạo", "下载 Muse 生成的文件"),
      ("Streams an image or video that the muse gateway generated. No authentication: the names are random, and the link is what a muse-image or muse-video answer contains. Returns HTTP 404 when the provider is off or the file is gone (the gateway keeps files for 14 days by default).",
       "Truyền tệp ảnh hoặc video do cổng muse tạo. Không xác thực: tên là ngẫu nhiên và liên kết này nằm trong câu trả lời của muse-image hoặc muse-video. Trả HTTP 404 khi nhà cung cấp tắt hoặc tệp đã mất (cổng giữ tệp 14 ngày theo mặc định).",
@@ -661,6 +683,11 @@ _response("POST /api/providers/muse/test", {"success": True, "reachable": True, 
 _response("GET /api/providers/muse/accounts", {"success": True, "accounts": [{"id": "<ACCOUNT_ID>", "label": "<ACCOUNT_LABEL>", "status": "active", "enabled": True, "cooldown_until": 0, "last_error": None, "last_used_at": 0, "success_count": 0, "fail_count": 0, "proxy": False, "session_expires": 0, "quota": None}]})
 _LOGIN_STATE = {"success": True, "status": "waiting", "message": "<RUNTIME_MESSAGE>", "started_at": 0, "account_id": None, "created": None, "label": "<ACCOUNT_LABEL>"}
 _response(["POST /api/providers/muse/login", "GET /api/providers/muse/login", "DELETE /api/providers/muse/login"], _LOGIN_STATE)
+_MUSE_ACCOUNT = {"id": "acc_0123456789", "label": "<ACCOUNT_LABEL>", "status": "active", "enabled": True, "cooldown_until": 0, "last_error": None, "last_used_at": 0, "success_count": 0, "fail_count": 0, "proxy": False, "session_expires": 0, "quota": None}
+_response("POST /api/providers/muse/accounts", {"success": True, "created": True, "missing_cookies": [], "account": _MUSE_ACCOUNT})
+_response(["PATCH /api/providers/muse/accounts/{account_id}", "POST /api/providers/muse/accounts/{account_id}/reset"], {"success": True, "account": _MUSE_ACCOUNT})
+_response("DELETE /api/providers/muse/accounts/{account_id}", {"success": True, "deleted": "acc_0123456789"})
+_response("POST /api/providers/muse/accounts/{account_id}/renew", {"success": True, "ok": True, "error": None})
 _response("GET /api/admin/config", {"admin_username": "<ADMIN_USERNAME>", "api_key": "<GENERATION_API_KEY>", "error_ban_threshold": 3, "debug_enabled": False})
 _response("POST /api/admin/debug", {"success": True, "message": "<RUNTIME_MESSAGE>", "enabled": True})
 _REFRESH_CONFIG = {"at_auto_refresh_enabled": True, "protocol_refresh_enabled": True, "refresh_interval_minutes": 30}

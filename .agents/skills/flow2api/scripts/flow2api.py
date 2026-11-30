@@ -33,16 +33,18 @@ DEFAULT_VIDEO_MODEL = "omni-1.2-flash"
 DRAFT_FAMILY = "omni-1.2-flash"           # 360p drafts are explicit ids omni-1.2-flash-360p-{N}s-{landscape|portrait}
 DRAFT_DURATIONS = list(range(3, 16))
 DRAFT_MAX_REFS = 10
-DEFAULT_PARALLEL = 6        # batch: how many generations run at once (the gateway spreads them over its accounts)
+DEFAULT_PARALLEL = 4        # batch: how many generations run at once. Measured 2026-11-30: 282 requests in one hour (mostly video, six at a time) made Flow answer UNUSUAL_ACTIVITY_TOO_MUCH_TRAFFIC and reset connections
 FRAMES_END_MAX_SECONDS = 10   # Omni 1.2 frames: an end frame (2 images) exists for 3-10 s, 11-15 s take a start frame only
 ASPECT_WORDS = {"landscape": "16:9", "portrait": "9:16", "square": "1:1", "four-three": "4:3", "three-four": "3:4"}
-MAX_PAR = {"image": int(os.environ.get("FLOW2API_MAX_PARALLEL_IMAGE", 9)), "video": int(os.environ.get("FLOW2API_MAX_PARALLEL_VIDEO", 6))}
+MAX_PAR = {"image": int(os.environ.get("FLOW2API_MAX_PARALLEL_IMAGE", 9)), "video": int(os.environ.get("FLOW2API_MAX_PARALLEL_VIDEO", 3))}
 _SEM = {k: threading.Semaphore(v) for k, v in MAX_PAR.items()}
 MAX_REF_BYTES = 20 * 1024 * 1024
 MAX_BUSY_RETRIES = 4          # HTTP 429 and other pre-submission rejections
 MAX_CAPTCHA_RETRIES = 3       # reCAPTCHA / quota failures reported after a job started
 POLL_SECONDS = (2.0, 15.0)    # clamp for the server's Retry-After
 RETRY_TEXT = re.compile(r"recaptcha evaluation failed|quota|rate limit", re.I)
+RISK_TEXT = re.compile(r"unusual_activity|too_much_traffic|too much traffic|触发风控", re.I)   # Flow's risk control answers
+RISK_PAUSE_SECONDS = (60, 300)  # first pause and the cap; the pause doubles while Flow keeps answering that way
 
 
 def _sleep(seconds):
@@ -723,6 +725,7 @@ def cmd_batch(a):
     results = [None] * len(jobs)
     log_path = pathlib.Path(a.jobs + ".results.jsonl")
     lock, stop, why = threading.Lock(), threading.Event(), []
+    pause = {"until": 0.0, "strikes": 0}   # after Flow's risk control answers, no new job starts for a while
     started = time.time()
     workers = max(1, min(a.parallel, MAX_PAR["image"] + MAX_PAR["video"]))
     FATAL = {"credit_budget_exceeded", "model_not_allowed"}
@@ -741,13 +744,25 @@ def cmd_batch(a):
             _sleep(0.4 * todo.index(i))   # stagger only the first wave
         if stop.is_set():
             results[i] = {"error": "chưa chạy: " + why[0], "not_started": True}; print("%s chưa chạy (%s)" % (tag, why[0]), flush=True); return
+        with lock:
+            wait = pause["until"] - time.time()
+        if wait > 0:
+            print("%s Flow đang chặn vì quá nhiều request: chờ %ds rồi mới gửi tiếp" % (tag, wait), flush=True)
+            _sleep(wait)
         t0 = time.time()
         try:
             results[i] = run_one(jobs[i], root, key, quiet=True, transport=a.transport, timeout=a.timeout, contract=contract)
+            with lock:
+                pause["strikes"] = 0
             print("%s xong sau %ds: %s" % (tag, time.time() - t0, results[i]["file"]), flush=True)
             note(i, {"ok": True, "file": results[i]["file"], "seconds": round(time.time() - t0), "job_id": results[i].get("job_id")})
         except Exception as e:
             results[i] = {"error": redact(str(e), key)}; print("%s lỗi: %s" % (tag, results[i]["error"]), flush=True)
+            if RISK_TEXT.search(str(e)):
+                with lock:
+                    pause["strikes"] += 1
+                    seconds = min(RISK_PAUSE_SECONDS[1], RISK_PAUSE_SECONDS[0] * 2 ** (pause["strikes"] - 1))
+                    pause["until"] = max(pause["until"], time.time() + seconds)
             note(i, {"ok": False, "error": results[i]["error"], "seconds": round(time.time() - t0)})
             # Every remaining job would fail the same way and cost a request: stop submitting.
             if getattr(e, "code", None) in FATAL or getattr(e, "status", None) == 401:
