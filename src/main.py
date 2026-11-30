@@ -33,6 +33,10 @@ from .services.credit_ledger import CreditLedger
 from .services.concurrency_manager import ConcurrencyManager
 from .services.generation_handler import GenerationHandler, MODEL_CONFIG
 from .api import routes, admin, browser_sessions, browser_desktop, jobs as jobs_api
+from .api import provider_admin, provider_chat
+from .providers.muse import MuseProvider
+from .providers.request_log import RequestRecorder
+from .providers.settings import ProviderSettingsStore
 
 
 _LOCAL_NO_PROXY_HOSTS = ("127.0.0.1", "localhost", "::1")
@@ -155,6 +159,7 @@ async def lifespan(app: FastAPI):
     await alert_service.start()
     catalog_monitor.start()
     log_retention.start()
+    await provider_store.load()
     generation_handler.file_cache.set_timeout(config.cache_timeout)
     cache_cleanup_enabled = await generation_handler.file_cache.refresh_cleanup_task()
     captcha_config = await db.get_captcha_config()
@@ -280,6 +285,7 @@ async def lifespan(app: FastAPI):
     await job_manager.close()
     await catalog_monitor.close()
     await log_retention.close()
+    await provider_chat.registry.close()
     await alert_service.close()
     await client_keys.close()
     await managed_browser.shutdown()
@@ -304,7 +310,7 @@ flow_client.managed_captcha = managed_captcha
 client_keys = ClientKeyService(db)
 job_manager = JobManager(db)
 set_client_key_service(client_keys)
-client_keys.known_models = lambda: get_known_model_names(MODEL_CONFIG)
+client_keys.known_models = lambda: get_known_model_names(MODEL_CONFIG) | provider_chat.registry.known_models()
 concurrency_manager = ConcurrencyManager()
 load_balancer = LoadBalancer(token_manager, concurrency_manager)
 generation_handler = GenerationHandler(
@@ -359,6 +365,12 @@ admin.set_monitoring_services(
 )
 jobs_api.set_job_manager(job_manager)
 
+# Providers other than Flow: off until switched on in the console, and they never touch the Flow path.
+provider_store = ProviderSettingsStore(db)
+provider_chat.registry.register(MuseProvider(provider_store))
+provider_chat.set_recorder(RequestRecorder(db, "muse"))
+provider_admin.set_store(provider_store)
+
 # Create FastAPI app
 app = FastAPI(
     title="Flow2API",
@@ -384,6 +396,7 @@ app.include_router(admin.router)
 app.include_router(browser_sessions.router)
 app.include_router(browser_desktop.router)
 app.include_router(jobs_api.router)
+app.include_router(provider_admin.router)
 
 # Static files - serve tmp directory for cached files
 tmp_dir = Path(__file__).parent.parent / "tmp"
@@ -461,6 +474,7 @@ _INSTRUMENT_ASSETS = {
     "operations.js": "application/javascript",
     "skills.js": "application/javascript",
     "logs.js": "application/javascript",
+    "muse.js": "application/javascript",
     "instrument-shell.js": "application/javascript",
     "instrument-access.css": "text/css",
     "instrument-studio.css": "text/css",

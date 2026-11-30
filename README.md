@@ -162,6 +162,16 @@ Prometheus 可直接抓 `/metrics`。如果部署到 Kubernetes，建议只在�
 
 日志默认永久保留。在日志页底部设置“日志保留天数”（或 `PUT /api/logs/retention`）后，早于该天数的日志会立即删除，之后每小时清理一次；0 表示永久保留。删除不可恢复。升级时旧日志会根据已保存的请求内容补全模型和提示词，客户端密钥和任务 ID 只会出现在升级之后的新日志中。
 
+### Muse 提供商（可选，默认关闭）
+
+除 Flow 外，网关可以把名为 `muse-*` 的模型（`muse-chat`、`muse-spark-*`、`muse-image`、`muse-video`）转给 [muse2api](https://github.com/www222fff/muse2api) 网关，由它驱动 muse.ai。这是独立的提供商层（`src/providers/`）：关闭时（默认）这些模型不被识别，Flow 的请求路径与之前完全一致；开启后，只有 `muse-*` 模型离开 Flow 路径，其他模型不受影响。
+
+- **接入方式：** muse2api 作为独立进程运行（默认 `http://127.0.0.1:18610`），本服务通过 HTTP 调用它，不共享代码、浏览器或配置。在控制台的 **Muse** 页填写网关地址和 API Key（保存在表 `provider_settings`，接口从不返回密钥），点击“测试连接”检查连通性、Key 和驱动。muse2api 的驱动必须是 `browser` 才会真正访问 muse.ai；`mock` 驱动只返回假数据，测试页会警告。
+- **请求形式：** 与 Flow 的媒体模型一致，都走 `POST /v1/chat/completions` 或 `POST /v1/jobs`（带 `Idempotency-Key`）。`muse-chat` 等聊天模型原样转发（含 `tools`、`user`、流式）；`muse-image` 从最后一条用户消息取提示词和参考图（最多 4 张），可带 `size`、`n`；`muse-video` 取提示词和首帧图，可带 `duration`、`size`，由本服务轮询任务直到完成。结果是含 `![Generated Image](...)` 或 `<video>` 链接的聊天回复；链接指向本服务的 `/media/muse/{name}`，客户端无需访问网关地址。
+- **登录：** Muse 页的“用 Chrome 登录”会让网关在其所在机器上打开 Chrome；在 muse.ai 登录后会话 Cookie 自动导入网关账号（`POST /api/providers/muse/login`）。
+- **权限与日志：** 客户端 Key 的模型白名单同样适用（`muse-chat`、`muse-*`、`type:image`）；请求写入同一个请求日志，操作名为 `muse_chat`/`muse_image`/`muse_video`。Muse 请求不计入 Flow 的 credit 账本和 Flow 并发队列；客户端 Key 的速率和并发限制仍然生效。
+- **局限：** 质量、速度和额度取决于 muse.ai 与 muse2api（上游文档称其浏览器驱动尚需真实账号验证）；使用网页自动化可能违反 muse.ai 的服务条款，风险自负。
+
 ### 模型测试页面
 
 访问 **http://localhost:8000/test** 可打开内置的模型测试页面，支持：

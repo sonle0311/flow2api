@@ -43,6 +43,7 @@ from ..core.models import (
 from ..services.generation_handler import MODEL_CONFIG, GenerationHandler
 from ..services.browser_captcha_extension import ExtensionCaptchaService
 from ..services.client_keys import NO_LEASE, ClientLimitExceeded, Lease, ModelNotAllowed
+from . import provider_chat
 
 router = APIRouter()
 
@@ -1099,6 +1100,8 @@ async def list_models(api_key: str = Depends(verify_api_key_flexible)):
         for model in _get_openai_model_catalog()
         if visible(model["id"])
     ]
+    for entry in await provider_chat.visible_models(api_key):
+        models.append({"id": entry["id"], "object": "model", "owned_by": entry["owned_by"], "description": entry["description"]})
 
     return {"object": "list", "data": models}
 
@@ -1165,6 +1168,21 @@ async def create_chat_completion(
     handed_off = False
     try:
         request_base_url = _get_request_base_url(raw_request)
+        provider = provider_chat.match(request.model)
+        if provider is not None:
+            # A provider's model: it is answered by the provider and never reaches the Flow handler.
+            provider_chat.authorize(api_key, request.model, provider)
+            provider_body = await raw_request.json()
+            provider_key_id = _client_key_id(api_key)
+            if request.stream:
+                response, handed_off = await provider_chat.answer_stream(
+                    provider, provider_body, client_key_id=provider_key_id,
+                    public_base=request_base_url, lease=lease,
+                )
+                return response
+            return await provider_chat.answer_response(
+                provider, provider_body, client_key_id=provider_key_id, public_base=request_base_url,
+            )
         normalized = await _normalize_openai_request(
             request, request_base_url=request_base_url
         )

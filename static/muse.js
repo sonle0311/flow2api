@@ -1,0 +1,267 @@
+/* Muse tab: connect this server to a muse2api gateway, check it, sign in to muse.ai with Chrome, and
+ * list the gateway's accounts. manage.html calls MuseView.open(apiRequest) when the tab is shown; nothing
+ * touches the server before that. */
+(() => {
+    'use strict';
+    const LOGIN_POLL_MS = 2000;
+    const ACTIVE_LOGIN = new Set(['starting', 'waiting']);
+    const byId = (id) => document.getElementById(id);
+    const STYLE = `
+.muse-stack>*+*{margin-top:1.5rem}
+.muse-list{list-style:none;margin:0;padding:0}.muse-list>*+*{margin-top:.4rem}
+.muse-timeouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.muse-field{display:flex;flex-direction:column;gap:.25rem;font-size:.75rem}
+.muse-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem}
+.muse-login{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem}
+.muse-label{width:14rem;max-width:100%}
+.muse-accounts{margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--c-line)}
+@media (max-width:640px){.muse-timeouts{grid-template-columns:1fr}}`;
+    const style = document.createElement('style');
+    style.textContent = STYLE;
+    document.head.appendChild(style);
+    // Catalog keys that take values carry their parameter names, e.g. "muse.accountsFound {available} {total}".
+    const t = (key, params) => I18n.t(key, params);
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+    const state = {request: null, settings: null, loginTimer: null, clear: {api_key: false, admin_key: false}};
+
+    async function call(path, options) {
+        const response = await state.request(path, options);
+        if (!response) throw new Error('unauthorized');
+        let body = null;
+        try { body = await response.json(); } catch (_) { body = null; }
+        return {ok: response.ok, status: response.status, body: body || {}};
+    }
+
+    const fail = (result) => (result.body && (result.body.message || result.body.detail)) || ('HTTP ' + result.status);
+    const say = (id, text, tone) => {
+        const node = byId(id);
+        if (!node) return;
+        node.textContent = text || '';
+        node.className = 'min-h-6 text-sm ' + (tone === 'error' ? 'text-destructive' : 'text-muted-foreground');
+    };
+
+    function fill(settings) {
+        state.settings = settings;
+        byId('museEnabled').checked = !!settings.enabled;
+        byId('museBaseUrl').value = settings.base_url || '';
+        byId('museChatTimeout').value = settings.chat_timeout;
+        byId('museImageTimeout').value = settings.image_timeout;
+        byId('museVideoTimeout').value = settings.video_timeout;
+        for (const [id, has] of [['museApiKey', settings.has_api_key], ['museAdminKey', settings.has_admin_key]]) {
+            const input = byId(id);
+            input.value = '';
+            input.placeholder = has ? t('muse.keySaved') : t('muse.keyEmpty');
+        }
+        state.clear = {api_key: false, admin_key: false};
+        for (const name of ['api_key', 'admin_key']) {
+            byId('museClear' + (name === 'api_key' ? 'Api' : 'Admin')).hidden = !settings['has_' + name];
+        }
+        byId('museModels').textContent = (settings.models || []).join(', ');
+    }
+
+    async function load() {
+        try {
+            const result = await call('/api/providers/muse');
+            if (!result.ok) throw new Error(fail(result));
+            fill(result.body);
+            if (result.body.enabled) { runTest(); loadAccounts(); }
+            watchLogin(true);
+        } catch (error) {
+            say('museStatus', t('muse.loadFailed {error}', {error: error.message}), 'error');
+        }
+    }
+
+    function collect() {
+        const changes = {
+            enabled: byId('museEnabled').checked,
+            base_url: byId('museBaseUrl').value.trim(),
+            chat_timeout: Number(byId('museChatTimeout').value),
+            image_timeout: Number(byId('museImageTimeout').value),
+            video_timeout: Number(byId('museVideoTimeout').value),
+        };
+        for (const [name, id] of [['api_key', 'museApiKey'], ['admin_key', 'museAdminKey']]) {
+            const value = byId(id).value.trim();
+            if (value) changes[name] = value;
+            else if (state.clear[name]) changes[name] = '';
+        }
+        return changes;
+    }
+
+    async function save() {
+        say('museStatus', t('muse.saving'));
+        try {
+            const result = await call('/api/providers/muse', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(collect())});
+            if (!result.ok) { say('museStatus', t('muse.saveFailed {error}', {error: fail(result)}), 'error'); return; }
+            fill(result.body);
+            say('museStatus', t('muse.saved'));
+            if (result.body.enabled) { runTest(); loadAccounts(); } else { state.probe = null; byId('museTestResult').innerHTML = ''; renderAccounts([]); }
+        } catch (error) {
+            say('museStatus', t('muse.saveFailed {error}', {error: error.message}), 'error');
+        }
+    }
+
+    // ---- connection check ----
+
+    function line(ok, text, warn) {
+        const mark = ok ? '✓' : (warn ? '!' : '✗');
+        const tone = ok ? 'text-green-600' : (warn ? 'text-amber-600' : 'text-destructive');
+        return `<li class="flex gap-2"><span class="${tone}" aria-hidden="true">${mark}</span><span>${esc(text)}</span></li>`;
+    }
+
+    function renderProbe(r) {
+        const rows = [line(!!r.reachable, r.reachable ? t('muse.reachable') : t('muse.unreachable {error}', {error: r.error || ''}))];
+        if (r.reachable) {
+            rows.push(line(!!r.api_key_ok, r.api_key_ok ? t('muse.apiKeyOk') : t('muse.apiKeyBad')));
+            rows.push(line(!!r.admin_key_ok, r.admin_key_ok ? t('muse.adminKeyOk') : t('muse.adminKeyBad')));
+            if (r.driver) {
+                const mock = r.driver === 'mock';
+                rows.push(line(!mock, mock ? t('muse.driverMock') : t('muse.driver {name}', {name: r.driver}), mock));
+            }
+            if (r.accounts && typeof r.accounts === 'object') {
+                rows.push(line((r.accounts.available || 0) > 0, t('muse.accountsFound {available} {total}', {available: r.accounts.available || 0, total: r.accounts.total || 0})));
+            }
+        }
+        byId('museTestResult').innerHTML = rows.join('');
+    }
+
+    async function runTest() {
+        const box = byId('museTestResult');
+        box.innerHTML = `<li class="text-muted-foreground">${esc(t('muse.testing'))}</li>`;
+        try {
+            const result = await call('/api/providers/muse/test', {method: 'POST'});
+            state.probe = result.body;
+            renderProbe(state.probe);
+        } catch (error) {
+            state.probe = null;
+            box.innerHTML = line(false, t('muse.testFailed {error}', {error: error.message}));
+        }
+    }
+
+    // ---- accounts ----
+
+    const when = (seconds) => seconds ? new Date(seconds * 1000).toLocaleString(I18n.locale) : '-';
+
+    function renderAccounts(accounts) {
+        state.accounts = accounts;
+        const body = byId('museAccountsBody');
+        if (!accounts.length) {
+            body.innerHTML = `<tr><td colspan="5" class="py-6 px-3 text-center text-sm text-muted-foreground">${esc(t('muse.noAccounts'))}</td></tr>`;
+            return;
+        }
+        body.innerHTML = accounts.map((a) => {
+            const quota = a.quota && typeof a.quota === 'object' ? (a.quota.percent !== undefined ? a.quota.percent + '%' : (a.quota.plan || '-')) : '-';
+            const status = a.enabled === false ? t('muse.disabled') : (a.status || '-');
+            const bad = a.status && a.status !== 'active';
+            return `<tr><td class="py-2.5 px-3">${esc(a.label || a.id)}</td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center rounded px-2 py-0.5 text-xs ${bad || a.enabled === false ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">${esc(status)}</span></td>
+                <td class="py-2.5 px-3 text-xs text-muted-foreground">${esc(when(a.session_expires))}</td>
+                <td class="py-2.5 px-3 text-xs">${esc(quota)}</td>
+                <td class="py-2.5 px-3 text-xs text-muted-foreground" title="${esc(a.last_error || '')}">${esc(String(a.last_error || '-').slice(0, 80))}</td></tr>`;
+        }).join('');
+    }
+
+    async function loadAccounts() {
+        try {
+            const result = await call('/api/providers/muse/accounts');
+            if (!result.ok) { say('museAccountsStatus', t('muse.accountsFailed {error}', {error: fail(result)}), 'error'); renderAccounts([]); return; }
+            say('museAccountsStatus', '');
+            renderAccounts(result.body.accounts || []);
+        } catch (error) {
+            say('museAccountsStatus', t('muse.accountsFailed {error}', {error: error.message}), 'error');
+        }
+    }
+
+    // ---- sign in with Chrome ----
+
+    function showLogin(login) {
+        state.login = login;
+        const status = login.status || 'idle';
+        const messages = {
+            starting: t('muse.loginStarting'),
+            waiting: t('muse.loginWaiting'),
+            done: login.created === false ? t('muse.loginUpdated {label}', {label: login.label || ''}) : t('muse.loginCreated {label}', {label: login.label || ''}),
+            error: t('muse.loginError {error}', {error: login.message || ''}),
+            idle: login.message === 'cancelled' ? t('muse.loginCancelled') : '',
+        };
+        say('museLoginStatus', messages[status] || '', status === 'error' ? 'error' : undefined);
+        byId('museLoginCancel').hidden = !ACTIVE_LOGIN.has(status);
+        byId('museLogin').disabled = ACTIVE_LOGIN.has(status);
+    }
+
+    async function watchLogin(once) {
+        clearTimeout(state.loginTimer);
+        try {
+            const result = await call('/api/providers/muse/login');
+            if (!result.ok) { if (!once) say('museLoginStatus', t('muse.loginError {error}', {error: fail(result)}), 'error'); return; }
+            showLogin(result.body);
+            if (ACTIVE_LOGIN.has(result.body.status)) {
+                state.loginTimer = setTimeout(() => watchLogin(false), LOGIN_POLL_MS);
+            } else if (result.body.status === 'done' && !once) {
+                loadAccounts();
+            }
+        } catch (_) { /* the gateway may be down; the check above says so */ }
+    }
+
+    async function startLogin() {
+        say('museLoginStatus', t('muse.loginStarting'));
+        const label = byId('museLoginLabel').value.trim();
+        try {
+            const result = await call('/api/providers/muse/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({label, timeout: 600})});
+            if (!result.ok) { say('museLoginStatus', t('muse.loginError {error}', {error: fail(result)}), 'error'); return; }
+            showLogin(result.body);
+            watchLogin(false);
+        } catch (error) {
+            say('museLoginStatus', t('muse.loginError {error}', {error: error.message}), 'error');
+        }
+    }
+
+    async function cancelLogin() {
+        try {
+            const result = await call('/api/providers/muse/login', {method: 'DELETE'});
+            if (result.ok) showLogin(result.body);
+        } catch (_) { /* nothing to cancel */ }
+        clearTimeout(state.loginTimer);
+    }
+
+    // ---- wiring ----
+
+    let wired = false;
+    function wire() {
+        if (wired) return;
+        wired = true;
+        byId('museSave').addEventListener('click', save);
+        byId('museTest').addEventListener('click', runTest);
+        byId('museRefresh').addEventListener('click', loadAccounts);
+        byId('museLogin').addEventListener('click', startLogin);
+        byId('museLoginCancel').addEventListener('click', cancelLogin);
+        for (const [id, name, input] of [['museClearApi', 'api_key', 'museApiKey'], ['museClearAdmin', 'admin_key', 'museAdminKey']]) {
+            byId(id).addEventListener('click', () => {
+                state.clear[name] = true;
+                byId(input).value = '';
+                byId(input).placeholder = t('muse.keyWillClear');
+                say('museStatus', t('muse.keyWillClearHint'));
+            });
+        }
+        window.addEventListener('languagechange', () => {
+            if (!state.settings) return;
+            for (const [id, has] of [['museApiKey', state.settings.has_api_key], ['museAdminKey', state.settings.has_admin_key]]) {
+                byId(id).placeholder = has ? t('muse.keySaved') : t('muse.keyEmpty');
+            }
+            if (state.probe) renderProbe(state.probe);
+            if (state.accounts) renderAccounts(state.accounts);
+            if (state.login) showLogin(state.login);
+        });
+    }
+
+    function open(request) {
+        state.request = request;
+        wire();
+        load();
+    }
+
+    function leave() {
+        clearTimeout(state.loginTimer);
+    }
+
+    window.MuseView = {open, leave};
+})();

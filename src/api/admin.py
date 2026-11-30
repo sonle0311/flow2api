@@ -20,6 +20,7 @@ from curl_cffi.requests import AsyncSession
 from ..services import log_insights, skill_package
 from ..core.auth import AuthManager
 from ..core.model_resolver import get_model_catalog
+from . import provider_chat
 from ..services.client_keys import (
     MAX_ALLOWED_MODELS,
     MAX_CREDIT_BUDGET,
@@ -1699,7 +1700,14 @@ async def list_client_key_models(token: str = Depends(verify_admin_token)):
     """Names a client key's allow-list can reference (models, families and aliases)."""
     from ..services.generation_handler import MODEL_CONFIG
 
-    return {"success": True, "models": get_model_catalog(MODEL_CONFIG)}
+    models = get_model_catalog(MODEL_CONFIG)
+    for provider in provider_chat.registry.all():
+        if provider.enabled():
+            models += [
+                {"id": entry["id"], "type": provider.media_type(entry["id"]), "kind": "model"}
+                for entry in await provider.list_models()
+            ]
+    return {"success": True, "models": models}
 
 
 @router.post("/api/client-keys")

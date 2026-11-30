@@ -62,6 +62,7 @@
     "logs.stage.generate_api": "Flow 生成",
     "logs.stage.submit_generation": "提交生成任务",
     "logs.stage.upsample": "放大",
+    "logs.stage.provider": "Muse 生成",
     "logs.stage.other": "其他（轮询等待、下载）",
     "logs.cacheDetail {images} {hits} {misses}": "输入图片 {images} 张；上传缓存命中 {hits}，未命中 {misses}。"
   },
@@ -128,6 +129,7 @@
     "logs.stage.generate_api": "Flow generates",
     "logs.stage.submit_generation": "Submit the generation",
     "logs.stage.upsample": "Upscale",
+    "logs.stage.provider": "Muse generates",
     "logs.stage.other": "Other (waiting for Flow, downloads)",
     "logs.cacheDetail {images} {hits} {misses}": "{images} input images; upload cache: {hits} hits, {misses} misses."
   },
@@ -194,6 +196,7 @@
     "logs.stage.generate_api": "Flow sinh nội dung",
     "logs.stage.submit_generation": "Gửi yêu cầu sinh",
     "logs.stage.upsample": "Phóng lớn",
+    "logs.stage.provider": "Muse sinh nội dung",
     "logs.stage.other": "Khác (chờ Flow, tải về)",
     "logs.cacheDetail {images} {hits} {misses}": "{images} ảnh đầu vào; cache tải lên: {hits} trúng, {misses} trượt."
   }

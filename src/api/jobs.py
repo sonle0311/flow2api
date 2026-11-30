@@ -21,7 +21,7 @@ from ..services.jobs import (
     JobLimitExceeded,
     JobManager,
 )
-from . import routes
+from . import provider_chat, routes
 
 router = APIRouter()
 
@@ -107,29 +107,43 @@ async def create_job(
     handed_off = False
     try:
         base_url = routes._get_request_base_url(raw_request)
-        normalized = await routes._normalize_openai_request(request, request_base_url=base_url)
-        routes._authorize_model(api_key, request.model, normalized.model)
-        normalized.client_key_id = routes._client_key_id(api_key)
-        if not normalized.prompt:
-            raise HTTPException(status_code=400, detail="Prompt cannot be empty")
-        rejected = await routes._ensure_generation_handler().admission_preflight(normalized.model)
-        if rejected is not None:
-            return routes._rejection_response(rejected)
+        provider = provider_chat.match(request.model)
+        if provider is not None:
+            # A provider's model: it is answered by the provider and never reaches the Flow handler.
+            provider_chat.authorize(api_key, request.model, provider)
+            provider_body = await raw_request.json()
+            provider_key_id = routes._client_key_id(api_key)
+            job_model = request.model
 
-        async def work() -> str:
-            return await routes._collect_non_stream_result(
-                normalized.model,
-                normalized.prompt,
-                normalized.images,
-                base_url_override=base_url,
-                video_media_id=normalized.video_media_id,
-                client_key_id=normalized.client_key_id,
-            )
+            async def work() -> str:
+                return await provider_chat.job_result(
+                    provider, provider_body, client_key_id=provider_key_id, public_base=base_url,
+                )
+        else:
+            normalized = await routes._normalize_openai_request(request, request_base_url=base_url)
+            routes._authorize_model(api_key, request.model, normalized.model)
+            normalized.client_key_id = routes._client_key_id(api_key)
+            if not normalized.prompt:
+                raise HTTPException(status_code=400, detail="Prompt cannot be empty")
+            rejected = await routes._ensure_generation_handler().admission_preflight(normalized.model)
+            if rejected is not None:
+                return routes._rejection_response(rejected)
+            job_model = normalized.model
+
+            async def work() -> str:
+                return await routes._collect_non_stream_result(
+                    normalized.model,
+                    normalized.prompt,
+                    normalized.images,
+                    base_url_override=base_url,
+                    video_media_id=normalized.video_media_id,
+                    client_key_id=normalized.client_key_id,
+                )
 
         try:
             document, replayed = await manager.submit(
                 owner=owner, idempotency_key=key, fingerprint=fingerprint,
-                model=normalized.model, work=work, release=lease.release,
+                model=job_model, work=work, release=lease.release,
             )
         except IdempotencyConflict:
             handed_off = True  # submit() already released the lease

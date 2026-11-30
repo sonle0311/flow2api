@@ -29,7 +29,10 @@
     "shell.filter.disabled": "已禁用",
     "shell.skills": "技能",
     "shell.title.skills": "教智能体使用 Flow2API。",
-    "shell.description.skills": "安装技能，让编程智能体检查服务并用有效参数生成图片和视频。"
+    "shell.description.skills": "安装技能，让编程智能体检查服务并用有效参数生成图片和视频。",
+    "shell.muse": "Muse",
+    "shell.title.muse": "用 muse.ai 提供第二个模型来源。",
+    "shell.description.muse": "连接 muse2api 网关，让 muse-* 模型由 muse.ai 回答；Flow 流程不变。"
   },
   "en": {
     "shell.navigation": "Main navigation",
@@ -61,7 +64,10 @@
     "shell.filter.disabled": "Disabled",
     "shell.skills": "Skills",
     "shell.title.skills": "Teach your agent to use Flow2API.",
-    "shell.description.skills": "Install the skill so your coding agent can check the server and generate images and videos with valid options."
+    "shell.description.skills": "Install the skill so your coding agent can check the server and generate images and videos with valid options.",
+    "shell.muse": "Muse",
+    "shell.title.muse": "A second source of models: muse.ai.",
+    "shell.description.muse": "Connect a muse2api gateway so muse-* models are answered by muse.ai; the Flow path stays as it is."
   },
   "vi": {
     "shell.navigation": "Điều hướng chính",
@@ -93,6 +99,9 @@
     "shell.filter.disabled": "Đã tắt",
     "shell.skills": "Skill",
     "shell.title.skills": "Dạy agent dùng Flow2API.",
-    "shell.description.skills": "Cài skill để coding agent kiểm tra máy chủ và tạo ảnh, video đúng tùy chọn."
+    "shell.description.skills": "Cài skill để coding agent kiểm tra máy chủ và tạo ảnh, video đúng tùy chọn.",
+    "shell.muse": "Muse",
+    "shell.title.muse": "Nguồn model thứ hai: muse.ai.",
+    "shell.description.muse": "Kết nối cổng muse2api để các model muse-* do muse.ai trả lời; luồng Flow giữ nguyên."
   }
 }

@@ -255,6 +255,40 @@ _add("DELETE /api/logs", ("Clear all request logs", "Xóa toàn bộ nhật ký 
      ("Deletes all saved request logs; no filter or per-log deletion is supported here. Returns success/message; database failure returns HTTP 500. Export any diagnostics you need before calling.",
       "Xóa toàn bộ log yêu cầu đã lưu; không hỗ trợ bộ lọc hoặc xóa từng log tại đây. Trả success/message; lỗi cơ sở dữ liệu trả HTTP 500. Xuất dữ liệu chẩn đoán cần giữ trước khi gọi.",
       "删除全部已保存请求日志，不支持筛选或逐条删除。返回 success/message，数据库错误返回 HTTP 500。调用前请保留所需诊断。"))
+_add("GET /api/providers/muse", ("Read the Muse provider settings", "Đọc thiết lập nhà cung cấp Muse", "读取 Muse 提供商设置"),
+     ("Returns whether the Muse provider is enabled, the address of the muse2api gateway it talks to, whether its API key and admin key are set (never their values) and the three timeouts. The provider is off by default; while it is off, models named muse-* are not recognised and the Flow path is unchanged.",
+      "Trả trạng thái bật/tắt của nhà cung cấp Muse, địa chỉ cổng muse2api, việc khóa API và khóa quản trị đã đặt chưa (không bao giờ trả giá trị) và ba thời gian chờ. Mặc định tắt; khi tắt, model muse-* không được nhận diện và luồng Flow không đổi.",
+      "返回 Muse 提供商是否启用、所连 muse2api 网关地址、API Key 与管理 Key 是否已设置（不返回其值）以及三个超时。默认关闭；关闭时不识别 muse-* 模型，Flow 流程不变。"))
+_add("PUT /api/providers/muse", ("Change the Muse provider settings", "Đổi thiết lập nhà cung cấp Muse", "修改 Muse 提供商设置"),
+     ("Send only the fields to change: enabled, base_url (http or https, no credentials), api_key, admin_key (omitted keeps the stored value, an empty string clears it; the admin key falls back to the API key), chat_timeout, image_timeout, video_timeout (10-3600 seconds). Invalid values return HTTP 400 and change nothing.",
+      "Chỉ gửi trường cần đổi: enabled, base_url (http hoặc https, không kèm thông tin đăng nhập), api_key, admin_key (bỏ qua là giữ giá trị đã lưu, chuỗi rỗng là xóa; khóa quản trị mặc định dùng khóa API), chat_timeout, image_timeout, video_timeout (10-3600 giây). Giá trị sai trả HTTP 400 và không đổi gì.",
+      "只发送要修改的字段：enabled、base_url（http 或 https，不含凭据）、api_key、admin_key（省略表示保持原值，空字符串表示清除；管理 Key 默认使用 API Key）、chat_timeout、image_timeout、video_timeout（10-3600 秒）。无效值返回 HTTP 400 且不做任何修改。"),
+     body={"enabled": True, "base_url": "http://127.0.0.1:18610", "api_key": "<MUSE_GATEWAY_API_KEY>"})
+_add("POST /api/providers/muse/test", ("Test the connection to the Muse gateway", "Kiểm tra kết nối tới cổng Muse", "测试与 Muse 网关的连接"),
+     ("Calls the gateway's /readyz, /v1/models and /admin/status and reports reachable, api_key_ok, admin_key_ok, the driver it runs (mock answers with fake data), its account counts and the muse-* models it serves. Always HTTP 200; read the flags.",
+      "Gọi /readyz, /v1/models và /admin/status của cổng rồi báo reachable, api_key_ok, admin_key_ok, driver đang chạy (mock trả dữ liệu giả), số tài khoản và các model muse-* nó phục vụ. Luôn HTTP 200; đọc các cờ.",
+      "调用网关的 /readyz、/v1/models 和 /admin/status，返回 reachable、api_key_ok、admin_key_ok、所运行的驱动（mock 返回假数据）、账号数量及其提供的 muse-* 模型。始终 HTTP 200，请检查各标志。"))
+_add("GET /api/providers/muse/accounts", ("List the Muse gateway accounts", "Liệt kê tài khoản của cổng Muse", "列出 Muse 网关账号"),
+     ("Returns the gateway's muse.ai accounts without their cookies: label, status, enabled, cooldown, last error, use counts, whether a proxy is set, the earliest cookie expiry and the quota snapshot when the gateway has one. The gateway being down returns HTTP 502.",
+      "Trả các tài khoản muse.ai của cổng, không kèm cookie: nhãn, trạng thái, bật/tắt, thời gian nghỉ, lỗi gần nhất, số lần dùng, có proxy hay không, hạn cookie sớm nhất và hạn mức khi cổng có. Cổng không chạy trả HTTP 502.",
+      "返回网关中的 muse.ai 账号（不含 Cookie）：标签、状态、是否启用、冷却、最近错误、使用次数、是否设置代理、最早 Cookie 过期时间，网关提供时还有额度快照。网关不可用返回 HTTP 502。"))
+_add("POST /api/providers/muse/login", ("Open Chrome to sign in to muse.ai", "Mở Chrome để đăng nhập muse.ai", "打开 Chrome 登录 muse.ai"),
+     ("Asks the gateway to open a Chrome window on the machine that runs it. Sign in there, including any one-time code; the session cookies are imported as a new or updated gateway account. Returns at once; poll GET /api/providers/muse/login. label names a new account, timeout (30-1800 s) is how long the gateway waits.",
+      "Yêu cầu cổng mở cửa sổ Chrome trên máy chạy cổng. Đăng nhập ở đó, kể cả mã một lần; cookie phiên được nhập thành tài khoản mới hoặc cập nhật tài khoản của cổng. Trả về ngay; thăm dò GET /api/providers/muse/login. label đặt tên tài khoản mới, timeout (30-1800 giây) là thời gian cổng chờ.",
+      "让网关在其所在机器上打开 Chrome 窗口。在窗口中登录（含一次性验证码），会话 Cookie 将作为新账号或更新后的账号导入网关。立即返回；请轮询 GET /api/providers/muse/login。label 为新账号命名，timeout（30-1800 秒）为网关等待时长。"),
+     body={"label": "<ACCOUNT_LABEL>", "timeout": 600})
+_add("GET /api/providers/muse/login", ("Read the Muse sign-in progress", "Đọc tiến trình đăng nhập Muse", "读取 Muse 登录进度"),
+     ("Returns the state of the sign-in started above: idle (nothing running; message \"cancelled\" after a cancel), starting, waiting, done or error, with a message, the label and the imported account id.",
+      "Trả trạng thái lần đăng nhập đã bắt đầu ở trên: idle (không chạy gì; message \"cancelled\" sau khi hủy), starting, waiting, done hoặc error, kèm thông điệp, nhãn và id tài khoản đã nhập.",
+      "返回上面发起的登录状态：idle（无任务；取消后 message 为 \"cancelled\"）、starting、waiting、done 或 error，附带消息、标签和已导入的账号 ID。"))
+_add("DELETE /api/providers/muse/login", ("Cancel the Muse sign-in", "Hủy đăng nhập Muse", "取消 Muse 登录"),
+     ("Closes the Chrome window of a sign-in that is still waiting and returns its final state.",
+      "Đóng cửa sổ Chrome của lần đăng nhập còn đang chờ và trả trạng thái cuối.",
+      "关闭仍在等待中的登录所用的 Chrome 窗口，并返回最终状态。"))
+_add("GET /media/muse/{name}", ("Download a file made by Muse", "Tải tệp do Muse tạo", "下载 Muse 生成的文件"),
+     ("Streams an image or video that the muse gateway generated. No authentication: the names are random, and the link is what a muse-image or muse-video answer contains. Returns HTTP 404 when the provider is off or the file is gone (the gateway keeps files for 14 days by default).",
+      "Truyền tệp ảnh hoặc video do cổng muse tạo. Không xác thực: tên là ngẫu nhiên và liên kết này nằm trong câu trả lời của muse-image hoặc muse-video. Trả HTTP 404 khi nhà cung cấp tắt hoặc tệp đã mất (cổng giữ tệp 14 ngày theo mặc định).",
+      "流式返回 muse 网关生成的图片或视频。无需认证：名称随机，该链接就包含在 muse-image 或 muse-video 的回复中。提供商关闭或文件已不存在时返回 HTTP 404（网关默认保留文件 14 天）。"), auth=None)
 
 _add("GET /api/admin/config", ("Read admin settings and API key", "Đọc cấu hình quản trị và khóa API", "读取管理设置与 API Key"),
      ("Returns flat admin_username/api_key/error_ban_threshold/debug_enabled fields. api_key is the actual generation API credential, not a masked display value or admin session. debug_enabled reflects current in-memory state. Keep this response within the management interface.",
@@ -620,6 +654,13 @@ _response("GET /api/logs/{log_id}", {**_LOG_EXAMPLE, "timings": {"total_ms": 0, 
 _response("GET /api/logs/summary", {"hours": 24, "since": "<TIMESTAMP>", "total": 0, "truncated": False, "success": 0, "failed": 0, "running": 0, "success_rate": None, "duration": {"count": 0, "median": None, "p95": None}, "upload_cache": {"requests": 0, "hits": 0, "misses": 0, "hit_rate": None}, "by_account": [], "by_model": [], "by_client_key": [], "buckets": []})
 _response("GET /api/logs/retention", {"success": True, "retention_days": 0, "last_run_at": None, "last_purged": 0})
 _response("PUT /api/logs/retention", {"success": True, "purged": 0, "retention_days": 30, "last_run_at": "<TIMESTAMP>", "last_purged": 0})
+_MUSE_SETTINGS = {"success": True, "enabled": False, "base_url": "http://127.0.0.1:18610", "default_base_url": "http://127.0.0.1:18610", "has_api_key": True, "has_admin_key": False, "chat_timeout": 300, "image_timeout": 300, "video_timeout": 900, "models": ["muse-chat", "muse-image", "muse-video"]}
+_response("GET /api/providers/muse", _MUSE_SETTINGS)
+_response("PUT /api/providers/muse", _MUSE_SETTINGS)
+_response("POST /api/providers/muse/test", {"success": True, "reachable": True, "api_key_ok": True, "admin_key_ok": True, "driver": "browser", "accounts": {"total": 1, "available": 1, "invalid": 0, "inflight": 0}, "models": ["muse-chat", "muse-image", "muse-video"]})
+_response("GET /api/providers/muse/accounts", {"success": True, "accounts": [{"id": "<ACCOUNT_ID>", "label": "<ACCOUNT_LABEL>", "status": "active", "enabled": True, "cooldown_until": 0, "last_error": None, "last_used_at": 0, "success_count": 0, "fail_count": 0, "proxy": False, "session_expires": 0, "quota": None}]})
+_LOGIN_STATE = {"success": True, "status": "waiting", "message": "<RUNTIME_MESSAGE>", "started_at": 0, "account_id": None, "created": None, "label": "<ACCOUNT_LABEL>"}
+_response(["POST /api/providers/muse/login", "GET /api/providers/muse/login", "DELETE /api/providers/muse/login"], _LOGIN_STATE)
 _response("GET /api/admin/config", {"admin_username": "<ADMIN_USERNAME>", "api_key": "<GENERATION_API_KEY>", "error_ban_threshold": 3, "debug_enabled": False})
 _response("POST /api/admin/debug", {"success": True, "message": "<RUNTIME_MESSAGE>", "enabled": True})
 _REFRESH_CONFIG = {"at_auto_refresh_enabled": True, "protocol_refresh_enabled": True, "refresh_interval_minutes": 30}

@@ -27,6 +27,7 @@ TIMING_STAGES = (
     ("generate_api", ("image_generation", "generate_api_ms")),
     ("submit_generation", ("video_generation", "submit_generation_ms")),
     ("upsample", ("image_generation", "upsample_ms")),
+    ("provider", ("provider_ms",)),
 )
 
 

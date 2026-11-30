@@ -224,6 +224,7 @@
     if (page === 'test') catalogs.push('studio-instrument');
     if (page === 'manage') catalogs.push('integration');
     if (page === 'manage') catalogs.push('logs');
+    if (page === 'manage') catalogs.push('muse');
 
     const catalogReady = Promise.all(catalogs.map(async name => {
         try {
