@@ -58,6 +58,10 @@ class Provider(ABC):
     def known_models(self) -> Set[str]:
         """Model ids that may appear in a client key's allow-list."""
 
+    def studio_contracts(self) -> List[Dict[str, Any]]:
+        """Parameter contracts (same shape as the Flow ones) for the console Studio; empty when disabled."""
+        return []
+
     @abstractmethod
     async def list_models(self) -> List[Dict[str, str]]:
         """Models to list on /v1/models: ``{"id", "description"}``. Never raises."""

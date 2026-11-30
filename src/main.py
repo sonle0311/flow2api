@@ -536,6 +536,8 @@ async def integration_reference(request: Request, token: str = Depends(admin.ver
     from .core.integration_reference import build_capacity, build_integration_reference
 
     reference = build_integration_reference(request.app)
+    for provider in provider_chat.registry.all():
+        reference["model_parameters"] = [*reference["model_parameters"], *provider.studio_contracts()]
     reference["capacity"] = build_capacity(config, await db.get_all_tokens())
     return JSONResponse(
         content=reference,

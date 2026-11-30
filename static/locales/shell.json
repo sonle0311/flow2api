@@ -7,9 +7,9 @@
     "shell.logs": "日志",
     "shell.settings": "配置",
     "shell.title.tokens": "你的账号。",
-    "shell.description.tokens": "管理登录会话、生成权限和每个账号的并发设置。",
+    "shell.description.tokens": "管理登录会话、生成权限和每个账号的并发设置，以及 muse.ai 账号。",
     "shell.title.settings": "有条理地配置。",
-    "shell.description.settings": "连接、安全、验证码与浏览器设置，保持清晰可查。",
+    "shell.description.settings": "连接、安全、验证码、浏览器与 Muse 网关设置，保持清晰可查。",
     "shell.title.logs": "每次请求，都有记录。",
     "shell.description.logs": "检查进度、结果与原始请求，定位需要处理的问题。",
     "shell.title.integration": "让应用接入 Flow2API。",
@@ -29,10 +29,7 @@
     "shell.filter.disabled": "已禁用",
     "shell.skills": "技能",
     "shell.title.skills": "教智能体使用 Flow2API。",
-    "shell.description.skills": "安装技能，让编程智能体检查服务并用有效参数生成图片和视频。",
-    "shell.muse": "Muse",
-    "shell.title.muse": "用 muse.ai 提供第二个模型来源。",
-    "shell.description.muse": "连接 muse2api 网关，让 muse-* 模型由 muse.ai 回答；Flow 流程不变。"
+    "shell.description.skills": "安装技能，让编程智能体检查服务并用有效参数生成图片和视频。"
   },
   "en": {
     "shell.navigation": "Main navigation",
@@ -42,9 +39,9 @@
     "shell.logs": "Logs",
     "shell.settings": "Settings",
     "shell.title.tokens": "Your accounts.",
-    "shell.description.tokens": "Manage sessions, generation access and concurrency for each account.",
+    "shell.description.tokens": "Manage sessions, generation access and concurrency for each account, plus the muse.ai accounts.",
     "shell.title.settings": "Configure with purpose.",
-    "shell.description.settings": "Keep connections, security, CAPTCHA and browser settings within reach.",
+    "shell.description.settings": "Keep connections, security, CAPTCHA, browser and Muse gateway settings within reach.",
     "shell.title.logs": "Every request leaves a trace.",
     "shell.description.logs": "Inspect progress, results and original payloads to find what needs attention.",
     "shell.title.integration": "Bring Flow2API into your app.",
@@ -64,10 +61,7 @@
     "shell.filter.disabled": "Disabled",
     "shell.skills": "Skills",
     "shell.title.skills": "Teach your agent to use Flow2API.",
-    "shell.description.skills": "Install the skill so your coding agent can check the server and generate images and videos with valid options.",
-    "shell.muse": "Muse",
-    "shell.title.muse": "A second source of models: muse.ai.",
-    "shell.description.muse": "Connect a muse2api gateway so muse-* models are answered by muse.ai; the Flow path stays as it is."
+    "shell.description.skills": "Install the skill so your coding agent can check the server and generate images and videos with valid options."
   },
   "vi": {
     "shell.navigation": "Điều hướng chính",
@@ -77,9 +71,9 @@
     "shell.logs": "Nhật ký",
     "shell.settings": "Cấu hình",
     "shell.title.tokens": "Tài khoản của bạn.",
-    "shell.description.tokens": "Quản lý phiên đăng nhập, quyền tạo và giới hạn đồng thời của từng tài khoản.",
+    "shell.description.tokens": "Quản lý phiên đăng nhập, quyền tạo và giới hạn đồng thời của từng tài khoản, cùng các tài khoản muse.ai.",
     "shell.title.settings": "Cấu hình có chủ đích.",
-    "shell.description.settings": "Kết nối, bảo mật, CAPTCHA và trình duyệt được sắp xếp rõ ràng.",
+    "shell.description.settings": "Kết nối, bảo mật, CAPTCHA, trình duyệt và cổng Muse được sắp xếp rõ ràng.",
     "shell.title.logs": "Mỗi yêu cầu, một dấu vết.",
     "shell.description.logs": "Kiểm tra tiến độ, kết quả và dữ liệu gốc để tìm vấn đề cần xử lý.",
     "shell.title.integration": "Đưa Flow2API vào app của bạn.",
@@ -99,9 +93,6 @@
     "shell.filter.disabled": "Đã tắt",
     "shell.skills": "Skill",
     "shell.title.skills": "Dạy agent dùng Flow2API.",
-    "shell.description.skills": "Cài skill để coding agent kiểm tra máy chủ và tạo ảnh, video đúng tùy chọn.",
-    "shell.muse": "Muse",
-    "shell.title.muse": "Nguồn model thứ hai: muse.ai.",
-    "shell.description.muse": "Kết nối cổng muse2api để các model muse-* do muse.ai trả lời; luồng Flow giữ nguyên."
+    "shell.description.skills": "Cài skill để coding agent kiểm tra máy chủ và tạo ảnh, video đúng tùy chọn."
   }
 }

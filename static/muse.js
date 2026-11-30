@@ -1,6 +1,6 @@
-/* Muse tab: connect this server to a muse2api gateway, check it, sign in to muse.ai with Chrome, and
- * list the gateway's accounts. manage.html calls MuseView.open(apiRequest) when the tab is shown; nothing
- * touches the server before that. */
+/* Muse: connect this server to a muse2api gateway (Settings), check it, sign in to muse.ai with Chrome and
+ * manage the gateway's accounts (Tokens). manage.html calls MuseView.open(apiRequest) when either panel is
+ * shown; nothing touches the server before that. */
 (() => {
     'use strict';
     const LOGIN_POLL_MS = 2000;
@@ -64,6 +64,7 @@
             byId('museClear' + (name === 'api_key' ? 'Api' : 'Admin')).hidden = !settings['has_' + name];
         }
         byId('museModels').textContent = (settings.models || []).join(', ');
+        byId('museOffNotice').hidden = !!settings.enabled;
     }
 
     async function load() {
@@ -71,7 +72,7 @@
             const result = await call('/api/providers/muse');
             if (!result.ok) throw new Error(fail(result));
             fill(result.body);
-            if (result.body.enabled) { runTest(); loadAccounts(); }
+            if (result.body.has_api_key) { runTest(); loadAccounts(); }
             watchLogin(true);
         } catch (error) {
             say('museStatus', t('muse.loadFailed {error}', {error: error.message}), 'error');
@@ -101,7 +102,7 @@
             if (!result.ok) { say('museStatus', t('muse.saveFailed {error}', {error: fail(result)}), 'error'); return; }
             fill(result.body);
             say('museStatus', t('muse.saved'));
-            if (result.body.enabled) { runTest(); loadAccounts(); } else { state.probe = null; byId('museTestResult').innerHTML = ''; renderAccounts([]); }
+            if (result.body.has_api_key) { runTest(); loadAccounts(); } else { state.probe = null; byId('museTestResult').innerHTML = ''; renderAccounts([]); }
         } catch (error) {
             say('museStatus', t('muse.saveFailed {error}', {error: error.message}), 'error');
         }
@@ -115,17 +116,23 @@
         return `<li class="flex gap-2"><span class="${tone}" aria-hidden="true">${mark}</span><span>${esc(text)}</span></li>`;
     }
 
+    const hint = (text) => `<li class="pl-6 text-xs leading-5 text-muted-foreground">${esc(text)}</li>`;
+
     function renderProbe(r) {
         const rows = [line(!!r.reachable, r.reachable ? t('muse.reachable') : t('muse.unreachable {error}', {error: r.error || ''}))];
         if (r.reachable) {
             rows.push(line(!!r.api_key_ok, r.api_key_ok ? t('muse.apiKeyOk') : t('muse.apiKeyBad')));
+            if (!r.api_key_ok) rows.push(hint(t('muse.apiKeyBadHint')));
             rows.push(line(!!r.admin_key_ok, r.admin_key_ok ? t('muse.adminKeyOk') : t('muse.adminKeyBad')));
+            if (r.api_key_ok && !r.admin_key_ok) rows.push(hint(t('muse.adminKeyBadHint')));
             if (r.driver) {
                 const mock = r.driver === 'mock';
                 rows.push(line(!mock, mock ? t('muse.driverMock') : t('muse.driver {name}', {name: r.driver}), mock));
             }
             if (r.accounts && typeof r.accounts === 'object') {
-                rows.push(line((r.accounts.available || 0) > 0, t('muse.accountsFound {available} {total}', {available: r.accounts.available || 0, total: r.accounts.total || 0})));
+                const ready = r.accounts.available || 0;
+                rows.push(line(ready > 0, t('muse.accountsFound {available} {total}', {available: ready, total: r.accounts.total || 0})));
+                if (!ready) rows.push(hint(t((r.accounts.total || 0) === 0 ? 'muse.accountsNoneHint' : 'muse.accountsExpiredHint')));
             }
         }
         byId('museTestResult').innerHTML = rows.join('');
@@ -335,7 +342,8 @@
     function open(request) {
         state.request = request;
         wire();
-        load();
+        if (state.loading) return;   // the page opens this on start-up and again when a panel is shown
+        state.loading = load().finally(() => { state.loading = null; });
     }
 
     function leave() {

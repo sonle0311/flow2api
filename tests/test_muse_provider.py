@@ -4,6 +4,7 @@ The gateway is played by an in-process fake, so no network is involved.
 """
 
 import asyncio
+import math
 import uuid
 import json
 import tempfile
@@ -304,6 +305,22 @@ class MediaTests(MuseCase):
         self.assertEqual({"model": "muse-video", "prompt": "waves", "duration": 5}, created.body)
         self.assertEqual(3, self.gateway.video_polls)
 
+    async def test_the_studio_form_fields_reach_the_gateway_as_size_and_duration(self):
+        await self.enable()
+        studio = {"imageConfig": {"aspectRatio": "9:16"}, "videoConfig": {"aspectRatio": "1:1", "durationSeconds": 8}}
+        await self.chat("muse-image", "a fox", generationConfig=studio)
+        await self.chat("muse-video", "waves", generationConfig=studio)
+        image = next(r for r in self.gateway.requests if r.path == "/v1/images/generations")
+        video = next(r for r in self.gateway.requests if r.method == "POST" and r.path == "/v1/videos")
+        self.assertEqual("9:16", image.body["size"])
+        self.assertEqual(("1:1", 8), (video.body["size"], video.body["duration"]))
+
+    async def test_an_explicit_size_wins_over_the_studio_fields(self):
+        await self.enable()
+        await self.chat("muse-image", "a fox", size="4:3", generationConfig={"imageConfig": {"aspectRatio": "9:16"}})
+        image = next(r for r in self.gateway.requests if r.path == "/v1/images/generations")
+        self.assertEqual("4:3", image.body["size"])
+
     async def test_a_media_stream_reports_progress_then_the_link(self):
         await self.enable()
         response = await self.chat("muse-video", "waves", stream=True)
@@ -349,6 +366,31 @@ class MediaTests(MuseCase):
         self.assertEqual(before, len(self.gateway.requests))
         await self.store.save("muse", enabled=False)
         self.assertEqual(404, (await self.client.get("/media/muse/img_aaa.png")).status_code)
+
+
+class StudioContractTests(MuseCase):
+    async def test_nothing_is_offered_to_the_studio_while_the_provider_is_off(self):
+        self.assertEqual([], self.provider.studio_contracts())
+
+    async def test_the_studio_gets_an_image_and_a_video_contract_of_the_same_shape_as_flows(self):
+        await self.enable()
+        contracts = {c["id"]: c for c in self.provider.studio_contracts()}
+        self.assertEqual({"muse-image", "muse-video"}, set(contracts))
+        for contract in contracts.values():
+            self.assertTrue(contract["listed"])
+            names = list(contract["parameters"])
+            for variant in contract["variants"]:
+                self.assertEqual(contract["id"], variant["id"])
+                for name in names:
+                    self.assertIn(variant[name], contract["parameters"][name]["values"])
+            combos = {tuple(v[name] for name in names) for v in contract["variants"]}
+            self.assertEqual(len(combos), len(contract["variants"]), "every combination exactly once")
+            self.assertEqual(len(combos), math.prod(len(contract["parameters"][n]["values"]) for n in names))
+            for name, value in contract["defaults"].items():
+                self.assertIn(value, contract["parameters"][name]["values"])
+        self.assertEqual("generationConfig.imageConfig", contracts["muse-image"]["config_path"])
+        self.assertEqual(4, contracts["muse-image"]["variants"][0]["max_images"])
+        self.assertEqual(1, contracts["muse-video"]["variants"][0]["max_images"])
 
 
 class AccessAndLogTests(MuseCase):

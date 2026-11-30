@@ -42,6 +42,17 @@ KEEPALIVE_SECONDS = 15.0
 # A file name from the gateway: no path separators, and not "." or "..".
 MEDIA_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 ACCOUNT_ID_RE = re.compile(r"acc_[A-Za-z0-9]{1,40}")
+# Studio choices. muse.ai takes the ratio and the length as hints written into the prompt, so these are requests, not guarantees.
+STUDIO_IMAGE_RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4"]
+STUDIO_VIDEO_RATIOS = ["16:9", "9:16", "1:1"]
+STUDIO_VIDEO_SECONDS = [5, 8, 10]
+
+
+def _studio_value(body: Dict[str, Any], section: str, name: str) -> Any:
+    """``generationConfig.<section>.<name>`` from a request body, the form the console Studio sends."""
+    config = body.get("generationConfig")
+    config = config.get(section) if isinstance(config, dict) else None
+    return config.get(name) if isinstance(config, dict) else None
 
 
 def _text_of(content: Any) -> str:
@@ -164,6 +175,24 @@ class MuseProvider(Provider):
 
     def known_models(self) -> Set[str]:
         return set(STATIC_MODELS) | {entry["id"] for entry in self._models_cache[1]}
+
+    def studio_contracts(self) -> List[Dict[str, Any]]:
+        if not self.enabled():
+            return []
+        image = [{"id": "muse-image", "aspectRatio": ratio, "supports_images": True, "min_images": 0,
+                  "max_images": MAX_REFERENCE_IMAGES, "locally_validated_min_images": 0} for ratio in STUDIO_IMAGE_RATIOS]
+        video = [{"id": "muse-video", "durationSeconds": seconds, "aspectRatio": ratio, "supports_images": True, "min_images": 0,
+                  "max_images": 1, "locally_validated_min_images": 0}
+                 for seconds in STUDIO_VIDEO_SECONDS for ratio in STUDIO_VIDEO_RATIOS]
+        return [
+            {"id": "muse-image", "type": "image", "listed": True, "provider": NAME, "config_path": "generationConfig.imageConfig",
+             "defaults": {"aspectRatio": "1:1"},
+             "parameters": {"aspectRatio": {"type": "string", "values": STUDIO_IMAGE_RATIOS}}, "variants": image},
+            {"id": "muse-video", "type": "video", "listed": True, "provider": NAME, "config_path": "generationConfig.videoConfig",
+             "defaults": {"durationSeconds": 5, "aspectRatio": "16:9"},
+             "parameters": {"durationSeconds": {"type": "integer", "values": STUDIO_VIDEO_SECONDS},
+                            "aspectRatio": {"type": "string", "values": STUDIO_VIDEO_RATIOS}}, "variants": video},
+        ]
 
     # ----- transport -----
 
@@ -350,7 +379,7 @@ class MuseProvider(Provider):
         request: Dict[str, Any] = {"model": model, "prompt": prompt, "response_format": "url"}
         if images:
             request["image"] = images[:MAX_REFERENCE_IMAGES]
-        size = body.get("size") or body.get("aspect_ratio") or body.get("aspectRatio")
+        size = body.get("size") or body.get("aspect_ratio") or body.get("aspectRatio") or _studio_value(body, "imageConfig", "aspectRatio")
         if size:
             request["size"] = str(size)
         count = body.get("n")
@@ -373,10 +402,10 @@ class MuseProvider(Provider):
         request: Dict[str, Any] = {"model": model, "prompt": prompt}
         if images:
             request["image"] = images[0]
-        size = body.get("size") or body.get("aspect_ratio") or body.get("aspectRatio")
+        size = body.get("size") or body.get("aspect_ratio") or body.get("aspectRatio") or _studio_value(body, "videoConfig", "aspectRatio")
         if size:
             request["size"] = str(size)
-        duration = body.get("duration") or body.get("seconds")
+        duration = body.get("duration") or body.get("seconds") or _studio_value(body, "videoConfig", "durationSeconds")
         if isinstance(duration, int) and not isinstance(duration, bool) and 1 <= duration <= 60:
             request["duration"] = duration
         task = await self._json("POST", "/v1/videos", timeout=30, body=request)

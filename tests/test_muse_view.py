@@ -81,14 +81,21 @@ def muse_page(browser_page):
     page.route(re.compile(r"/api/providers/muse/accounts$"), accounts)
     page.route(re.compile(r"/api/providers/muse/accounts/acc_[A-Za-z0-9]+(/(reset|renew))?$"), account_one)
     page.route(re.compile(r"/api/providers/muse/login$"), login)
-    open_page(page, base + "/manage#muse")
-    playwright_api.expect(page.locator("#panelMuse")).to_be_visible()
+    open_page(page, base + "/manage")
+    playwright_api.expect(page.locator("#museAccountsSection")).to_be_visible()
     playwright_api.expect(page.locator("#museAccountsBody tr")).to_have_count(2)
     return page, seen, state
 
 
+def show_settings(page):
+    page.locator("#tabSettings").click()
+    playwright_api.expect(page.locator("#museSettings")).to_be_visible()
+    playwright_api.expect(page.locator("#museTestResult li")).not_to_have_count(0)
+
+
 def test_the_tab_shows_the_saved_settings_without_any_secret(muse_page):
     page, _, _ = muse_page
+    show_settings(page)
     assert page.locator("#museEnabled").is_checked()
     assert page.locator("#museBaseUrl").input_value() == "http://127.0.0.1:18610"
     assert page.locator("#museApiKey").input_value() == ""
@@ -100,6 +107,7 @@ def test_the_tab_shows_the_saved_settings_without_any_secret(muse_page):
 
 def test_the_connection_check_lists_each_result(muse_page):
     page, _, _ = muse_page
+    show_settings(page)
     playwright_api.expect(page.locator("#museTestResult li")).to_have_count(5)
     text = page.locator("#museTestResult").inner_text()
     for expected in ("The gateway is reachable", "accepts the API key", "accepts the admin key", "Driver: browser", "Accounts available: 1 of 2"):
@@ -108,6 +116,7 @@ def test_the_connection_check_lists_each_result(muse_page):
 
 def test_a_mock_driver_is_flagged_as_fake_data(muse_page):
     page, _, state = muse_page
+    show_settings(page)
     state["probe"]["driver"] = "mock"
     page.locator("#museTest").click()
     playwright_api.expect(page.locator("#museTestResult")).to_contain_text("only returns fake data")
@@ -115,6 +124,7 @@ def test_a_mock_driver_is_flagged_as_fake_data(muse_page):
 
 def test_an_unreachable_gateway_says_so_and_stops_there(muse_page):
     page, _, state = muse_page
+    show_settings(page)
     state["probe"] = {"reachable": False, "api_key_ok": False, "admin_key_ok": False, "error": "refused"}
     page.locator("#museTest").click()
     playwright_api.expect(page.locator("#museTestResult")).to_contain_text("cannot be reached")
@@ -123,8 +133,9 @@ def test_an_unreachable_gateway_says_so_and_stops_there(muse_page):
 
 def test_saving_sends_only_what_changed_and_never_an_empty_secret(muse_page):
     page, seen, _ = muse_page
+    show_settings(page)
     page.locator("#museBaseUrl").fill("http://10.0.0.5:18610")
-    page.locator("#panelMuse summary").first.click()
+    page.locator("#museSettings summary").first.click()
     page.locator("#museVideoTimeout").fill("1200")
     page.locator("#museSave").click()
     playwright_api.expect(page.locator("#museStatus")).to_have_text("Saved.")
@@ -140,6 +151,7 @@ def test_saving_sends_only_what_changed_and_never_an_empty_secret(muse_page):
 
 def test_a_saved_key_is_only_removed_when_asked_and_saved(muse_page):
     page, seen, _ = muse_page
+    show_settings(page)
     page.locator("#museClearApi").click()
     assert len(seen["put"]) == 0
     page.locator("#museSave").click()
@@ -148,13 +160,67 @@ def test_a_saved_key_is_only_removed_when_asked_and_saved(muse_page):
     playwright_api.expect(page.locator("#museClearApi")).to_be_hidden()
 
 
-def test_turning_the_provider_off_clears_the_accounts_and_the_check(muse_page):
+def test_turning_the_provider_off_says_so_beside_the_accounts_but_keeps_them_manageable(muse_page):
     page, seen, _ = muse_page
+    playwright_api.expect(page.locator("#museOffNotice")).to_be_hidden()
+    show_settings(page)
     page.locator("#museEnabled").uncheck()
     page.locator("#museSave").click()
-    playwright_api.expect(page.locator("#museAccountsBody")).to_contain_text("no accounts yet")
+    playwright_api.expect(page.locator("#museStatus")).to_have_text("Saved.")
     assert seen["put"][-1]["enabled"] is False
+    page.locator("#tabTokens").click()
+    playwright_api.expect(page.locator("#museOffNotice")).to_be_visible()
+    playwright_api.expect(page.locator("#museAccountsBody tr")).to_have_count(2)  # a key is saved, so accounts can be prepared before turning it on
+    page.locator("#museOffNotice a").click()
+    playwright_api.expect(page.locator("#museSettings")).to_be_visible()
+
+
+def test_without_a_saved_key_the_accounts_and_the_check_are_empty(muse_page):
+    page, seen, _ = muse_page
+    show_settings(page)
+    page.locator("#museClearApi").click()
+    page.locator("#museSave").click()
+    playwright_api.expect(page.locator("#museStatus")).to_have_text("Saved.")
     assert page.locator("#museTestResult li").count() == 0
+    playwright_api.expect(page.locator("#museAccountsBody")).to_contain_text("no accounts yet")
+
+
+def test_a_rejected_key_explains_where_the_real_key_is(muse_page):
+    page, _, state = muse_page
+    show_settings(page)
+    state["probe"] = {"reachable": True, "api_key_ok": False, "admin_key_ok": False, "driver": "browser", "accounts": {"total": 1, "available": 0, "invalid": 1}}
+    page.locator("#museTest").click()
+    playwright_api.expect(page.locator("#museTestResult")).to_contain_text("The gateway does not accept the API key")
+    text = page.locator("#museTestResult").inner_text()
+    assert "data/api_key" in text and "not a password you choose" in text
+    assert "admin key is wrong" not in text   # the admin key fails because the API key does; one hint is enough
+
+
+def test_a_wrong_admin_key_is_called_out_only_when_the_api_key_works(muse_page):
+    page, _, state = muse_page
+    show_settings(page)
+    state["probe"]["admin_key_ok"] = False
+    page.locator("#museTest").click()
+    playwright_api.expect(page.locator("#museTestResult")).to_contain_text("The admin key is wrong")
+
+
+def test_no_ready_account_points_to_the_accounts_section(muse_page):
+    page, _, state = muse_page
+    show_settings(page)
+    state["probe"]["accounts"] = {"total": 1, "available": 0, "invalid": 1}
+    page.locator("#museTest").click()
+    playwright_api.expect(page.locator("#museTestResult")).to_contain_text("sessions of the accounts have expired")
+    state["probe"]["accounts"] = {"total": 0, "available": 0, "invalid": 0}
+    page.locator("#museTest").click()
+    playwright_api.expect(page.locator("#museTestResult")).to_contain_text("has no muse.ai account yet")
+
+
+def test_muse_has_no_tab_of_its_own_and_lives_in_accounts_and_settings(muse_page):
+    page, _, _ = muse_page
+    assert page.locator("#tabMuse").count() == 0 and page.locator("#panelMuse").count() == 0
+    assert page.locator("#panelTokens #museAccountsSection").count() == 1
+    assert page.locator("#panelSettings #museSettings").count() == 1
+    assert page.locator("[data-instrument-destination='muse']").count() == 0
 
 
 def test_accounts_show_status_expiry_quota_and_the_last_error(muse_page):
@@ -284,7 +350,12 @@ def test_every_label_is_translated(muse_page, language):
     page.locator("[data-language-select]").select_option(language)
     page.locator("#museLogin").click()
     playwright_api.expect(page.locator("#museLoginStatus")).not_to_be_empty()
-    visible = page.locator("#panelMuse").inner_text()
-    assert not re.search(r"\bmuse\.(?!ai\b)[a-zA-Z]", visible)
-    assert not re.search(r"\{\w+\}", visible)
-    assert "Answer muse-*" not in visible and "Sign in with Chrome" not in visible
+    for visible in (page.locator("#museAccountsSection").inner_text(), None):
+        if visible is None:
+            page.locator("#tabSettings").click()
+            playwright_api.expect(page.locator("#museSettings")).to_be_visible()
+            playwright_api.expect(page.locator("#museTestResult li")).not_to_have_count(0)
+            visible = page.locator("#museSettings").inner_text()
+        assert not re.search(r"\bmuse\.(?!ai\b)[a-zA-Z]", visible)
+        assert not re.search(r"\{\w+\}", visible)
+        assert "Answer muse-*" not in visible and "Sign in with Chrome" not in visible and "Connection check" not in visible
