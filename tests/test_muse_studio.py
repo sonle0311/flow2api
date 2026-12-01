@@ -105,3 +105,18 @@ def test_muse_takes_reference_images_up_to_its_limit(browser_page):
     pick(page, "Output", "Video")
     page.locator("#studioModel").select_option("muse-video")
     assert "1" in page.locator(".studio-drop").inner_text()
+
+
+def test_the_studio_tells_what_a_muse_reference_image_does_and_what_muse_decides(browser_page):
+    page, base = browser_page
+    open_studio(page, base, provider_on=True)
+    page.locator("#studioModel").select_option("muse-image")
+    text = page.locator(".studio-controls").inner_text()
+    assert "resolution itself" in text and "watermarks included" in text and "first frame" not in text
+    pick(page, "Output", "Video")
+    page.locator("#studioModel").select_option("muse-video")
+    text = page.locator(".studio-controls").inner_text()
+    assert "first frame of the clip" in text and "not a character sheet" in text and "resolution itself" in text
+    pick(page, "Output", "Image")
+    page.locator("#studioModel").select_option(index=0)   # a Flow model carries no Muse notes
+    assert "resolution itself" not in page.locator(".studio-controls").inner_text()

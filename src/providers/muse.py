@@ -190,11 +190,14 @@ class MuseProvider(Provider):
         return [
             {"id": "muse-image", "type": "image", "listed": True, "provider": NAME, "config_path": "generationConfig.imageConfig",
              "defaults": {"aspectRatio": "1:1"},
-             "parameters": {"aspectRatio": {"type": "string", "values": STUDIO_IMAGE_RATIOS}}, "variants": image},
+             "parameters": {"aspectRatio": {"type": "string", "values": STUDIO_IMAGE_RATIOS}}, "variants": image,
+             # Keys the console turns into short hints under the controls (note.<key> in its locales).
+             "notes": ["museHints", "museRefsCopied"]},
             {"id": "muse-video", "type": "video", "listed": True, "provider": NAME, "config_path": "generationConfig.videoConfig",
              "defaults": {"durationSeconds": 5, "aspectRatio": "16:9"},
              "parameters": {"durationSeconds": {"type": "integer", "values": STUDIO_VIDEO_SECONDS},
-                            "aspectRatio": {"type": "string", "values": STUDIO_VIDEO_RATIOS}}, "variants": video},
+                            "aspectRatio": {"type": "string", "values": STUDIO_VIDEO_RATIOS}}, "variants": video,
+             "notes": ["museFirstFrame", "museHints"]},
         ]
 
     # ----- transport -----

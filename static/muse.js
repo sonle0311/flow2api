@@ -22,6 +22,17 @@
 .muse-actions button:hover{background:rgb(127 127 127 / .2)}
 .muse-actions button[data-danger]:hover{background:rgb(220 38 38 / .15);color:#f87171}
 .muse-hint{display:block;font-size:.7rem;color:#fbbf24}
+.muse-accounts p[role=status]:empty,#museSettings p[role=status]:empty{display:none}
+@media (max-width:720px){
+.muse-table thead{display:none}
+.muse-table,.muse-table tbody,.muse-table tr{display:block;width:100%}
+.muse-table tr{padding:.5rem .25rem;border-bottom:1px solid var(--c-line)}
+.muse-table tr:last-child{border-bottom:0}
+.muse-table td{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:.3rem .75rem!important;text-align:right}
+.muse-table td[data-label]::before{content:attr(data-label);flex:none;font-size:.65rem;letter-spacing:.06em;text-transform:uppercase;opacity:.6;text-align:left;padding-top:.15rem}
+.muse-table td[colspan]{display:block;text-align:center}
+.muse-table .muse-actions{justify-content:flex-end}
+}
 @media (max-width:640px){.muse-timeouts{grid-template-columns:1fr}}`;
     const style = document.createElement('style');
     style.textContent = STYLE;
@@ -160,12 +171,12 @@
     const quotaErrors = {};   // account id -> why its usage could not be read, until a reading works
     const quotaCell = (a) => {
         const q = a.quota;
-        if (!q) return quotaErrors[a.id] ? `<span class="text-muted-foreground">${esc(t('muse.quotaUnread {error}', {error: quotaErrors[a.id]}))}</span>` : '-';
+        if (!q) return quotaErrors[a.id] ? `<div class="text-muted-foreground">${esc(t('muse.quotaUnread {error}', {error: quotaErrors[a.id]}))}</div>` : '-';
         const lines = [q.plan ? `<strong>${esc(q.plan)}</strong>` : ''];
         if (typeof q.used_percent === 'number') lines.push(esc(t('muse.quotaUsed {percent}', {percent: Math.round(q.used_percent * 10) / 10})));
         if (q.resets) lines.push(esc(t('muse.quotaResets {date}', {date: q.resets})));
         if (q.extra_left) lines.push(esc(q.extra_left));
-        return lines.filter(Boolean).join('<br>');
+        return `<div>${lines.filter(Boolean).join('<br>')}</div>`;
     };
 
     function renderAccounts(accounts) {
@@ -194,12 +205,13 @@
                 ...(a.status === 'invalid' ? [t('muse.needsLogin')] : []),
                 ...Object.entries(a.blocked || {}).filter(([kind]) => !allPaused(kind)).map(([kind, until]) => t('muse.blocked {kind} {time}', {kind, time: new Date(until * 1000).toLocaleTimeString(I18n.locale)})),
             ].map((text) => `<span class="muse-hint">${esc(text)}</span>`).join('');
-            return `<tr><td class="py-2.5 px-3">${esc(a.label || a.id)}${a.proxy ? ' <span class="text-xs text-muted-foreground">(proxy)</span>' : ''}</td>
-                <td class="py-2.5 px-3"><span class="inline-flex items-center rounded px-2 py-0.5 text-xs ${bad || a.enabled === false ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">${esc(status)}</span>${hints}</td>
-                <td class="py-2.5 px-3 text-xs text-muted-foreground">${esc(when(a.session_expires))}</td>
-                <td class="py-2.5 px-3 text-xs">${quotaCell(a)}</td>
-                <td class="py-2.5 px-3 text-xs text-muted-foreground" title="${esc(a.last_error || '')}">${esc(String(a.last_error || '-').slice(0, 80))}</td>
-                <td class="py-2.5 px-3"><div class="muse-actions">${actions}</div></td></tr>`;
+            const cell = (key, attrs = 'py-2.5 px-3') => `<td class="${attrs}" data-label="${esc(t(key))}"`;
+            return `<tr>${cell('muse.colAccount')}>${esc(a.label || a.id)}${a.proxy ? ' <span class="text-xs text-muted-foreground">(proxy)</span>' : ''}</td>
+                ${cell('muse.colStatus')}><span class="inline-flex items-center rounded px-2 py-0.5 text-xs ${bad || a.enabled === false ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">${esc(status)}</span>${hints}</td>
+                ${cell('muse.colSession', 'py-2.5 px-3 text-xs text-muted-foreground')}>${esc(when(a.session_expires))}</td>
+                ${cell('muse.colQuota', 'py-2.5 px-3 text-xs')}>${quotaCell(a)}</td>
+                ${cell('muse.colError', 'py-2.5 px-3 text-xs text-muted-foreground')} title="${esc(a.last_error || '')}">${esc(String(a.last_error || '-').slice(0, 80))}</td>
+                ${cell('muse.colActions')}><div class="muse-actions">${actions}</div></td></tr>`;
         }).join('');
     }
 
@@ -238,6 +250,8 @@
             if (!result.ok) { say('museAccountsStatus', t('muse.accountsFailed {error}', {error: fail(result)}), 'error'); renderAccounts([]); return; }
             if (!keepMessage) say('museAccountsStatus', '');
             renderAccounts(result.body.accounts || []);
+            // Adding is what an empty list needs; with accounts the list is the content and the form folds away.
+            if (!state.addBoxDecided) { state.addBoxDecided = true; byId('museAddBox').open = !(result.body.accounts || []).length; }
             fillMissingQuota(result.body.accounts || []);
         } catch (error) {
             say('museAccountsStatus', t('muse.accountsFailed {error}', {error: error.message}), 'error');

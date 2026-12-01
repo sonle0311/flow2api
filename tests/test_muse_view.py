@@ -67,10 +67,10 @@ def muse_page(browser_page):
             else:
                 reply(route, {"success": True, "created": state.get("import_created", True), "missing_cookies": [], "account": {"id": "acc_9", "label": "added"}})
         else:
-            listed = [dict(account) for account in ACCOUNTS]
-            if state.get("second_active"):
+            listed = [] if state.get("no_accounts") else [dict(account) for account in ACCOUNTS]
+            if state.get("second_active") and listed:
                 listed[1] = dict(listed[1], status="active", last_error=None, blocked={})
-            if state.get("lazy") and not state.get("quota_read"):
+            if state.get("lazy") and not state.get("quota_read") and listed:
                 listed[0]["quota"] = None
             reply(route, {"success": True, "accounts": listed})
 
@@ -296,15 +296,26 @@ def test_a_paused_kind_is_only_shown_while_another_account_is_not_paused(muse_pa
     assert "paused" not in rows.nth(1).inner_text()
 
 
-def test_the_add_account_form_is_open_and_explains_what_to_paste(muse_page):
+def test_the_add_account_form_folds_away_when_there_are_accounts_and_explains_what_to_paste_when_opened(muse_page):
     page, _, _ = muse_page
-    assert page.locator("#museAddBox").evaluate("el => el.open")
+    assert not page.locator("#museAddBox").evaluate("el => el.open"), "the list is the content; the form is one click away"
+    playwright_api.expect(page.locator("#museAddBox summary")).to_be_visible()
+    page.locator("#museAddBox summary").click()
     text = page.locator("#museAddBox").inner_text()
     assert "hatch_sess" in text and "hatch_native_auth_device" in text and "Sign in with Chrome" in text
 
 
+def test_with_no_accounts_the_add_form_starts_open(muse_page):
+    page, _, state = muse_page
+    state["no_accounts"] = True
+    page.reload()
+    playwright_api.expect(page.locator("#museAccountsBody")).to_contain_text("no accounts yet")
+    assert page.locator("#museAddBox").evaluate("el => el.open")
+
+
 def test_pasted_cookies_are_sent_as_text_or_parsed_json_with_the_label_and_proxy(muse_page):
     page, seen, _ = muse_page
+    page.locator("#museAddBox summary").click()
     page.locator("#museAddCookies").fill("hatch_sess=aaa; hatch_native_auth_device=bbb")
     page.locator("#museAddLabel").fill("work")
     page.locator("#museAddProxy").fill("socks5://127.0.0.1:1080")
@@ -320,6 +331,7 @@ def test_pasted_cookies_are_sent_as_text_or_parsed_json_with_the_label_and_proxy
 
 def test_an_existing_account_is_reported_as_updated_and_a_server_refusal_is_shown(muse_page):
     page, seen, state = muse_page
+    page.locator("#museAddBox summary").click()
     state["import_created"] = False
     page.locator("#museAddCookies").fill("hatch_sess=aaa; hatch_native_auth_device=bbb")
     page.locator("#museAddSubmit").click()
@@ -333,6 +345,7 @@ def test_an_existing_account_is_reported_as_updated_and_a_server_refusal_is_show
 
 def test_an_empty_cookie_box_is_refused_without_calling_the_server(muse_page):
     page, seen, _ = muse_page
+    page.locator("#museAddBox summary").click()
     page.locator("#museAddSubmit").click()
     playwright_api.expect(page.locator("#museAddStatus")).to_have_text("Paste the cookies first.")
     assert seen["accounts"] == []

@@ -12,7 +12,9 @@
 .provider-tabs [role=tab]:focus-visible{outline:2px solid var(--instrument-accent,#34d399);outline-offset:-2px}
 .provider-count{font-size:.7rem;font-weight:500;padding:.05rem .45rem;border-radius:999px;background:rgb(127 127 127 / .22)}
 .provider-count:empty{display:none}
-[data-provider-panel][hidden]{display:none}`;
+[data-provider-panel][hidden]{display:none}
+/* The page header's Export, Import and Add buttons belong to Flow's tokens only. */
+html[data-active-provider=muse] .page-actions{display:none}`;
     const style = document.createElement('style');
     style.textContent = STYLE;
     document.head.appendChild(style);
@@ -28,6 +30,7 @@
             tab.tabIndex = on ? 0 : -1;
         }
         for (const panel of document.querySelectorAll('[data-provider-panel]')) panel.hidden = panel.dataset.providerPanel !== name;
+        document.documentElement.dataset.activeProvider = name;
         if (options && options.focus) wanted.focus();
         try { sessionStorage.setItem(STORAGE_KEY, name); } catch (_) { /* the choice is only a convenience */ }
     }

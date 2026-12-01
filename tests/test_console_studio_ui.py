@@ -40,6 +40,12 @@ def test_every_key_used_by_the_console_exists():
     assert {"param." + name for name in names} <= keys
     assert {"type.image", "type.video"} <= keys
     assert {"error." + code for code in ("invalid_stream", "stream_ended", "no_result", "missing_api_key")} <= keys
+    # Hints a provider attaches to its models (note.<key>).
+    from types import SimpleNamespace
+    from src.providers.muse import MuseProvider
+    muse = MuseProvider(SimpleNamespace(get=lambda name: {"enabled": True, "config": {}})).studio_contracts()
+    notes = {"note." + key for contract in muse for key in contract.get("notes", [])}
+    assert notes and notes <= keys
 
 
 def test_page_has_no_inline_code_and_loads_only_local_assets():

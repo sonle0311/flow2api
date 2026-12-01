@@ -151,6 +151,8 @@ export function mountStudio(root, context) {
                 }
             }
         }
+        // Short hints a provider attaches to its model (note.<key> in the locales), e.g. what a reference image does.
+        for (const key of (current && current.notes) || []) nodes.push(h('p', {class: 'studio-hint'}, t('note.' + key)));
         controls.replaceChildren(...nodes);
     }
 
