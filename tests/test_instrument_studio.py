@@ -197,3 +197,33 @@ def test_studio_placeholder_cannot_mask_an_active_model(browser_page):
     assert page.locator("#studioModel").input_value() == "omni-1.2-flash"
     assert page.evaluate("STATE.selectedModel") == "omni-1.2-flash-8s-landscape"
     playwright_api.expect(page.locator("#btnGenerate")).to_be_enabled()
+
+
+def test_studio_lists_muse_media_models_in_their_own_sections_and_leaves_its_chat_models_out(browser_page):
+    page, base = browser_page
+    requests = []
+    page.route("**/v1/models", lambda route: route.fulfill(json={"data": [
+        {"id": model, "description": model} for model in ("muse-chat", "meta.muse-spark-1.3", "muse-image", "muse-video", "omni-1.2-flash")]}))
+
+    def complete(route):
+        requests.append(route.request.post_data_json)
+        route.fulfill(content_type="text/event-stream", body=(
+            'data: {"choices":[{"delta":{"content":"![Generated Image](/synthetic.png)"}}]}\n\ndata: [DONE]\n\n'))
+
+    page.route("**/v1/chat/completions", complete)
+    open_page(page, base + "/test")
+    page.locator("#apiKey").fill("synthetic-studio-key")
+    page.locator("#apiKey").dispatch_event("change")
+    page.wait_for_function("document.querySelectorAll('.model-item').length === 3")
+    assert set(page.locator(".model-item").evaluate_all("items => items.map(item => item.dataset.model)")) == {"muse-image", "muse-video", "omni-1.2-flash"}
+    titles = " | ".join(page.locator(".section-title").all_text_contents())
+    assert "Muse images (1)" in titles and "Muse videos (1)" in titles and "Other video models" not in titles
+    page.locator('.model-item[data-model="muse-video"]').click()
+    assert page.evaluate("STATE.modelConfig") == {"type": "video", "supportsImages": True, "minImages": 0, "maxImages": 1}
+    playwright_api.expect(page.locator("#imageUploadGroup")).to_be_visible()
+    page.locator('.model-item[data-model="muse-image"]').click()
+    assert page.evaluate("STATE.modelConfig.maxImages") == 4 and page.evaluate("STATE.modelConfig.type") == "image"
+    page.locator("#promptInput").fill("a red apple")
+    page.locator("#btnGenerate").click()
+    playwright_api.expect(page.locator("#statusDot")).to_have_class("status-dot status-done")
+    assert requests[0]["model"] == "muse-image"

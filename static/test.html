@@ -196,6 +196,7 @@ function normalizeModelId(modelId) {
 // Model family determines reference inputs independently of output resolution.
 function getModelFamily(modelId) {
   const norm = normalizeModelId(modelId);
+  if (norm.startsWith("muse-")) return norm.includes("image") ? "image" : "muse-video";
   if (norm.includes("image")) return "image";
   if (norm.includes("i2v") || norm.includes("interpolation")) return "i2v";
   if (norm.includes("r2v")) return "r2v";
@@ -208,11 +209,13 @@ function getModelFamily(modelId) {
 const MODEL_CATEGORIES = [
   "Gemini 3.1 Flash 图片", "Nano Banana 2 Lite 图片", "Gemini 3.0 Pro 图片",
   "Veo 3.1 文生视频 (T2V)", "Veo 3.1 图生视频 (I2V)", "Veo 3.1 多图视频 (R2V)",
-  "Omni 视频", "视频续写 (Extend)", "视频放大 (Upsample)", "其他图片模型", "其他视频模型",
+  "Omni 视频", "视频续写 (Extend)", "视频放大 (Upsample)", "Muse 图片", "Muse 视频", "其他图片模型", "其他视频模型",
 ];
 
 function getModelCategory(modelId) {
   const id = normalizeModelId(modelId);
+  if (id === 'muse-image') return 'Muse 图片';
+  if (id === 'muse-video') return 'Muse 视频';
   if (getModelType(id) === 'image') {
     if (id.startsWith('gemini-3.1-flash-lite-image')) return 'Nano Banana 2 Lite 图片';
     if (id.startsWith('gemini-3.1-flash-image')) return 'Gemini 3.1 Flash 图片';
@@ -459,7 +462,8 @@ async function loadModels() {
       return;
     }
     ALL_MODELS = {};
-    items.forEach(m => { if (typeof m.id === 'string') ALL_MODELS[m.id] = m.description || ''; });
+    // Muse's chat models answer text; this page only makes images and videos.
+    items.forEach(m => { if (typeof m.id === 'string' && !/^(?:meta\.)?muse-(?!image$|video$)/.test(m.id)) ALL_MODELS[m.id] = m.description || ''; });
     catalogSource = '实时模型目录';
     renderSidebar();
   } catch (e) {
@@ -481,6 +485,8 @@ function getModelMeta(modelId) {
   const family = getModelFamily(modelId);
   const id = normalizeModelId(modelId);
 
+  if (id === "muse-image") return { type: "image", supportsImages: true, minImages: 0, maxImages: 4 };
+  if (id === "muse-video") return { type: "video", supportsImages: true, minImages: 0, maxImages: 1 };
   if (family === "image") return { type: "image", supportsImages: true, minImages: 0, maxImages: 5 };
   if (id.includes("interpolation")) return { type: "video", supportsImages: true, minImages: 2, maxImages: 2 };
   if (family === "i2v") return { type: "video", supportsImages: true, minImages: 1, maxImages: id.includes("i2v-lite") ? 1 : 2 };

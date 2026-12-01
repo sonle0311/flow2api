@@ -91,6 +91,8 @@
     "Omni 视频": "Omni 视频",
     "其他图片模型": "其他图片模型",
     "其他视频模型": "其他视频模型",
+    "Muse 图片": "Muse 图片",
+    "Muse 视频": "Muse 视频",
     "响应流格式无效。": "响应流格式无效。",
     "响应流意外结束，请检查结果和日志后再重试。": "响应流意外结束，请检查结果和日志后再重试。",
     "未收到生成结果，请检查日志。": "未收到生成结果，请检查日志。"
@@ -187,6 +189,8 @@
     "Omni 视频": "Omni video",
     "其他图片模型": "Other image models",
     "其他视频模型": "Other video models",
+    "Muse 图片": "Muse images",
+    "Muse 视频": "Muse videos",
     "响应流格式无效。": "The response stream format is invalid.",
     "响应流意外结束，请检查结果和日志后再重试。": "The response stream ended unexpectedly. Check the result and logs before retrying.",
     "未收到生成结果，请检查日志。": "No generation result was received. Check the logs."
@@ -283,6 +287,8 @@
     "视频续写 (Extend)": "Tạo tiếp video (Extend)",
     "其他图片模型": "Model ảnh khác",
     "其他视频模型": "Model video khác",
+    "Muse 图片": "Muse ảnh",
+    "Muse 视频": "Muse video",
     "响应流格式无效。": "Định dạng luồng phản hồi không hợp lệ.",
     "响应流意外结束，请检查结果和日志后再重试。": "Luồng phản hồi bị ngắt. Hãy kiểm tra kết quả và nhật ký trước khi thử lại.",
     "未收到生成结果，请检查日志。": "Chưa nhận được kết quả tạo. Hãy kiểm tra nhật ký."
