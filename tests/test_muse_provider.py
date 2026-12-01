@@ -83,7 +83,9 @@ class FakeGateway:
         if path == "/admin/accounts":
             return httpx.Response(200, json={"data": [{
                 "id": "acc_1", "label": "me@example.test", "status": "active", "enabled": True, "cookies": {"hatch_sess": "abcd...wxyz"},
-                "cookie_expires": {"a": 2000, "b": 1000}, "proxy": "socks5://u:***@h:1", "meta": {"quota": {"percent": 5}},
+                "cookie_expires": {"a": 2000, "b": 1000}, "proxy": "socks5://u:***@h:1",
+                "meta": {"quota": {"plan": "Free plan", "weekly_used_pct": 5.0, "resets_at": "Dec 8", "extra_left": "1B tokens left", "found": True, "checked_at": 7.0},
+                         "kind_blocked_until": {"video": 9999999999.0, "image": 1.0}, "vm_id": "secret-vm"},
                 "cooldown_until": 0.0, "last_error": None, "last_used_at": 1.0, "success_count": 2, "fail_count": 0}]})
         if path == "/admin/login":
             return httpx.Response(200, json={"status": "waiting", "message": "open", "account_id": None, "created": None, "label": body.get("label") if body else ""})
@@ -107,6 +109,9 @@ class FakeGateway:
                 return httpx.Response(200, json={"account": {"id": "acc_1", "label": "me@example.test", "status": "active", "enabled": True, "cookies": {"hatch_sess": "x"}, "meta": {}}})
             if path.endswith("/renew"):
                 return httpx.Response(200, json={"ok": False, "error": "muse.ai redirected to login", "meta": {"secret": "no"}})
+            if path.endswith("/quota"):
+                reading = {"plan": "Pro", "weekly_used_pct": 40.0, "resets_at": "Dec 9", "found": True} if "refresh=1" in str(request.url) else {"found": False, "source": "browser"}
+                return httpx.Response(200, json={"account_id": "acc_1", "quota": reading})
         return httpx.Response(404, json={"error": {"message": f"unexpected {path}"}})
 
 
@@ -547,9 +552,28 @@ class AdminTests(MuseCase):
         await self.enable()
         response = await self.client.get("/api/providers/muse/accounts", headers=self.admin_headers())
         account = response.json()["accounts"][0]
-        self.assertEqual(("me@example.test", "active", 1000, True, {"percent": 5}), (account["label"], account["status"], account["session_expires"], account["proxy"], account["quota"]))
+        self.assertEqual(("me@example.test", "active", 1000, True), (account["label"], account["status"], account["session_expires"], account["proxy"]))
+        self.assertEqual({"plan": "Free plan", "used_percent": 5.0, "resets": "Dec 8", "extra_left": "1B tokens left", "checked_at": 7.0}, account["quota"])
+        self.assertEqual({"video": 9999999999.0}, account["blocked"], "a block that has ended is not shown")
+        self.assertNotIn("secret-vm", response.text)
         self.assertNotIn("hatch_sess", response.text)
         self.assertNotIn("socks5", response.text)
+
+    async def test_quota_is_read_from_the_gateway_and_a_refresh_asks_it_to_read_the_page_again(self):
+        await self.enable()
+        cached = await self.client.post("/api/providers/muse/accounts/acc_1/quota", headers=self.admin_headers())
+        self.assertEqual((200, None), (cached.status_code, cached.json()["quota"]), "no reading yet is null, not an error")
+        fresh = await self.client.post("/api/providers/muse/accounts/acc_1/quota?refresh=true", headers=self.admin_headers())
+        self.assertEqual({"plan": "Pro", "used_percent": 40.0, "resets": "Dec 9", "extra_left": None, "checked_at": None}, fresh.json()["quota"])
+        paths = [str(r.path) for r in self.gateway.requests if r.path.endswith("/quota")]
+        self.assertEqual(2, len(paths))
+
+    async def test_a_quota_request_for_something_that_is_not_an_account_id_never_reaches_the_gateway(self):
+        await self.enable()
+        before = len(self.gateway.requests)
+        response = await self.client.post("/api/providers/muse/accounts/..%2Fstatus/quota", headers=self.admin_headers())
+        self.assertIn(response.status_code, (404, 422))
+        self.assertEqual(before, len(self.gateway.requests))
 
     async def test_the_admin_key_is_used_for_the_gateways_admin_routes_and_falls_back_to_the_api_key(self):
         await self.enable(admin_key="gateway-key")

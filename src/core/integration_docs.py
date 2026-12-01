@@ -311,6 +311,10 @@ _add("POST /api/providers/muse/accounts/{account_id}/renew", ("Renew a muse.ai s
      ("Asks the gateway to renew the account's session cookies and wake its machine. Returns ok, and error when the session is no longer valid (the account is then marked invalid).",
       "Yêu cầu cổng gia hạn cookie phiên của tài khoản và đánh thức máy của nó. Trả ok, và error khi phiên không còn hợp lệ (tài khoản khi đó bị đánh dấu invalid).",
       "让网关续期该账号的会话 Cookie 并唤醒其机器。返回 ok；会话已失效时返回 error（账号随后被标记为 invalid）。"))
+_add("POST /api/providers/muse/accounts/{account_id}/quota", ("Read the usage of a muse.ai account", "Đọc hạn mức dùng của tài khoản muse.ai", "读取 muse.ai 账号的用量"),
+     ("Asks the gateway for the account's muse.ai usage: plan, used_percent (of the weekly allowance), resets (when it renews) and extra_left (extra tokens, as muse.ai words them). The gateway caches the reading for a while; ?refresh=true reads the page again. quota is null when muse.ai showed no figures. The account list carries the last reading and, in blocked, the kinds (image, video) the gateway has paused for that account until the given time.",
+      "Hỏi cổng hạn mức dùng của tài khoản trên muse.ai: plan, used_percent (phần đã dùng của hạn mức tuần), resets (ngày làm mới) và extra_left (token thêm, nguyên văn muse.ai). Cổng lưu đệm kết quả một lúc; ?refresh=true đọc lại trang. quota là null khi muse.ai không hiện số liệu. Danh sách tài khoản kèm lần đọc gần nhất và blocked: các loại (image, video) mà cổng đang tạm dừng cho tài khoản đó đến thời điểm cho trước.",
+      "向网关查询该账号在 muse.ai 的用量：plan、used_percent（本周额度已用比例）、resets（刷新时间）和 extra_left（额外 token，原文）。网关会缓存一段时间；?refresh=true 会重新读取页面。muse.ai 未显示数字时 quota 为 null。账号列表带有最近一次读数，以及 blocked：网关为该账号暂停的类型（image、video）及恢复时间。"))
 _add("GET /media/muse/{name}", ("Download a file made by Muse", "Tải tệp do Muse tạo", "下载 Muse 生成的文件"),
      ("Streams an image or video that the muse gateway generated. No authentication: the names are random, and the link is what a muse-image or muse-video answer contains. Returns HTTP 404 when the provider is off or the file is gone (the gateway keeps files for 14 days by default).",
       "Truyền tệp ảnh hoặc video do cổng muse tạo. Không xác thực: tên là ngẫu nhiên và liên kết này nằm trong câu trả lời của muse-image hoặc muse-video. Trả HTTP 404 khi nhà cung cấp tắt hoặc tệp đã mất (cổng giữ tệp 14 ngày theo mặc định).",
@@ -688,11 +692,12 @@ _response("POST /api/providers/muse/key-from-file", {**_MUSE_SETTINGS, "key_file
 _response("GET /api/providers/muse/accounts", {"success": True, "accounts": [{"id": "<ACCOUNT_ID>", "label": "<ACCOUNT_LABEL>", "status": "active", "enabled": True, "cooldown_until": 0, "last_error": None, "last_used_at": 0, "success_count": 0, "fail_count": 0, "proxy": False, "session_expires": 0, "quota": None}]})
 _LOGIN_STATE = {"success": True, "status": "waiting", "message": "<RUNTIME_MESSAGE>", "started_at": 0, "account_id": None, "created": None, "label": "<ACCOUNT_LABEL>"}
 _response(["POST /api/providers/muse/login", "GET /api/providers/muse/login", "DELETE /api/providers/muse/login"], _LOGIN_STATE)
-_MUSE_ACCOUNT = {"id": "acc_0123456789", "label": "<ACCOUNT_LABEL>", "status": "active", "enabled": True, "cooldown_until": 0, "last_error": None, "last_used_at": 0, "success_count": 0, "fail_count": 0, "proxy": False, "session_expires": 0, "quota": None}
+_MUSE_ACCOUNT = {"id": "acc_0123456789", "label": "<ACCOUNT_LABEL>", "status": "active", "enabled": True, "cooldown_until": 0, "last_error": None, "last_used_at": 0, "success_count": 0, "fail_count": 0, "proxy": False, "session_expires": 0, "quota": {"plan": "<PLAN_NAME>", "used_percent": 0.0, "resets": "<DATE>", "extra_left": "<TEXT>", "checked_at": 0}, "blocked": {}}
 _response("POST /api/providers/muse/accounts", {"success": True, "created": True, "missing_cookies": [], "account": _MUSE_ACCOUNT})
 _response(["PATCH /api/providers/muse/accounts/{account_id}", "POST /api/providers/muse/accounts/{account_id}/reset"], {"success": True, "account": _MUSE_ACCOUNT})
 _response("DELETE /api/providers/muse/accounts/{account_id}", {"success": True, "deleted": "acc_0123456789"})
 _response("POST /api/providers/muse/accounts/{account_id}/renew", {"success": True, "ok": True, "error": None})
+_response("POST /api/providers/muse/accounts/{account_id}/quota", {"success": True, "quota": _MUSE_ACCOUNT["quota"]})
 _response("GET /api/admin/config", {"admin_username": "<ADMIN_USERNAME>", "api_key": "<GENERATION_API_KEY>", "error_ban_threshold": 3, "debug_enabled": False})
 _response("POST /api/admin/debug", {"success": True, "message": "<RUNTIME_MESSAGE>", "enabled": True})
 _REFRESH_CONFIG = {"at_auto_refresh_enabled": True, "protocol_refresh_enabled": True, "refresh_interval_minutes": 30}

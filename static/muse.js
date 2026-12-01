@@ -135,6 +135,8 @@
                 if (!ready) rows.push(hint(t((r.accounts.total || 0) === 0 ? 'muse.accountsNoneHint' : 'muse.accountsExpiredHint')));
             }
         }
+        // The gateway's own list (muse-chat, muse-image, muse-video and any other muse model it serves) replaces the built-in one.
+        if (Array.isArray(r.models) && r.models.length) byId('museModels').textContent = r.models.join(', ');
         byId('museTestResult').innerHTML = rows.join('');
     }
 
@@ -155,31 +157,60 @@
 
     const when = (seconds) => seconds ? new Date(seconds * 1000).toLocaleString(I18n.locale) : '-';
 
+    const quotaCell = (a) => {
+        const q = a.quota;
+        if (!q) return '-';
+        const lines = [q.plan ? `<strong>${esc(q.plan)}</strong>` : ''];
+        if (typeof q.used_percent === 'number') lines.push(esc(t('muse.quotaUsed {percent}', {percent: Math.round(q.used_percent * 10) / 10})));
+        if (q.resets) lines.push(esc(t('muse.quotaResets {date}', {date: q.resets})));
+        if (q.extra_left) lines.push(esc(q.extra_left));
+        return lines.filter(Boolean).join('<br>');
+    };
+
     function renderAccounts(accounts) {
         state.accounts = accounts;
         const body = byId('museAccountsBody');
         if (!accounts.length) {
-            body.innerHTML = `<tr><td colspan="5" class="py-6 px-3 text-center text-sm text-muted-foreground">${esc(t('muse.noAccounts'))}</td></tr>`;
+            body.innerHTML = `<tr><td colspan="6" class="py-6 px-3 text-center text-sm text-muted-foreground">${esc(t('muse.noAccounts'))}</td></tr>`;
             return;
         }
         body.innerHTML = accounts.map((a) => {
-            const quota = a.quota && typeof a.quota === 'object' ? (a.quota.percent !== undefined ? a.quota.percent + '%' : (a.quota.plan || '-')) : '-';
             const status = a.enabled === false ? t('muse.disabled') : (a.status || '-');
             const bad = a.status && a.status !== 'active';
             const actions = [
                 a.enabled === false ? ['enable', t('muse.actionEnable')] : ['disable', t('muse.actionDisable')],
                 ...(bad ? [['reset', t('muse.actionReset')]] : []),
                 ['renew', t('muse.actionRenew')],
+                ['quota', t('muse.actionQuota')],
                 ['delete', t('muse.actionDelete'), true],
             ].map(([action, label, danger]) => `<button type="button" data-muse-action="${action}" data-id="${esc(a.id)}" data-label="${esc(a.label || a.id)}"${danger ? ' data-danger' : ''}>${esc(label)}</button>`).join('');
-            const hint = a.status === 'invalid' ? `<span class="muse-hint">${esc(t('muse.needsLogin'))}</span>` : '';
+            const hints = [
+                ...(a.status === 'invalid' ? [t('muse.needsLogin')] : []),
+                ...Object.entries(a.blocked || {}).map(([kind, until]) => t('muse.blocked {kind} {time}', {kind, time: new Date(until * 1000).toLocaleTimeString(I18n.locale)})),
+            ].map((text) => `<span class="muse-hint">${esc(text)}</span>`).join('');
             return `<tr><td class="py-2.5 px-3">${esc(a.label || a.id)}${a.proxy ? ' <span class="text-xs text-muted-foreground">(proxy)</span>' : ''}</td>
-                <td class="py-2.5 px-3"><span class="inline-flex items-center rounded px-2 py-0.5 text-xs ${bad || a.enabled === false ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">${esc(status)}</span>${hint}</td>
+                <td class="py-2.5 px-3"><span class="inline-flex items-center rounded px-2 py-0.5 text-xs ${bad || a.enabled === false ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">${esc(status)}</span>${hints}</td>
                 <td class="py-2.5 px-3 text-xs text-muted-foreground">${esc(when(a.session_expires))}</td>
-                <td class="py-2.5 px-3 text-xs">${esc(quota)}</td>
+                <td class="py-2.5 px-3 text-xs">${quotaCell(a)}</td>
                 <td class="py-2.5 px-3 text-xs text-muted-foreground" title="${esc(a.last_error || '')}">${esc(String(a.last_error || '-').slice(0, 80))}</td>
                 <td class="py-2.5 px-3"><div class="muse-actions">${actions}</div></td></tr>`;
         }).join('');
+    }
+
+    // Accounts the gateway has no usage reading for yet are asked once each, one after the other, so opening the
+    // page does not make the gateway open several muse.ai pages at the same time.
+    const quotaAsked = new Set();
+    async function fillMissingQuota(accounts) {
+        let found = false;
+        for (const a of accounts) {
+            if (a.quota || a.status !== 'active' || a.enabled === false || quotaAsked.has(a.id)) continue;
+            quotaAsked.add(a.id);
+            try {
+                const result = await call('/api/providers/muse/accounts/' + encodeURIComponent(a.id) + '/quota', {method: 'POST'});
+                if (result.ok && result.body.quota) found = true;
+            } catch (_) { /* the Usage button shows the reason */ }
+        }
+        if (found) loadAccounts(true);
     }
 
     async function loadAccounts(keepMessage) {
@@ -188,6 +219,7 @@
             if (!result.ok) { say('museAccountsStatus', t('muse.accountsFailed {error}', {error: fail(result)}), 'error'); renderAccounts([]); return; }
             if (!keepMessage) say('museAccountsStatus', '');
             renderAccounts(result.body.accounts || []);
+            fillMissingQuota(result.body.accounts || []);
         } catch (error) {
             say('museAccountsStatus', t('muse.accountsFailed {error}', {error: error.message}), 'error');
         }
@@ -201,6 +233,7 @@
             disable: [base, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({enabled: false})}],
             reset: [base + '/reset', {method: 'POST'}],
             renew: [base + '/renew', {method: 'POST'}],
+            quota: [base + '/quota?refresh=true', {method: 'POST'}],
             delete: [base, {method: 'DELETE'}],
         }[action];
         if (!request) return;
@@ -210,6 +243,8 @@
             if (!result.ok) { say('museAccountsStatus', t('muse.actionFailed {error}', {error: fail(result)}), 'error'); return; }
             if (action === 'renew' && result.body.ok === false) {
                 say('museAccountsStatus', t('muse.renewFailed {error}', {error: result.body.error || ''}), 'error');
+            } else if (action === 'quota') {
+                say('museAccountsStatus', t(result.body.quota ? 'muse.quotaDone' : 'muse.quotaNone'));
             } else {
                 say('museAccountsStatus', action === 'renew' ? t('muse.renewOk') : t('muse.actionDone'));
             }

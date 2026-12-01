@@ -483,16 +483,34 @@ class MuseProvider(Provider):
         return result
 
     @staticmethod
-    def _account_summary(item: Dict[str, Any]) -> Dict[str, Any]:
+    def _quota_of(raw: Any) -> Optional[Dict[str, Any]]:
+        """The gateway's quota snapshot as the console shows it, or None when there is no reading."""
+        if not isinstance(raw, dict) or raw.get("found") is False:
+            return None
+        used = raw.get("weekly_used_pct")
+        used = float(used) if isinstance(used, (int, float)) and not isinstance(used, bool) else None
+        quota = {
+            "plan": str(raw["plan"]) if raw.get("plan") else None, "used_percent": used,
+            "resets": str(raw["resets_at"]) if raw.get("resets_at") else None,
+            "extra_left": str(raw["extra_left"]) if raw.get("extra_left") else None, "checked_at": raw.get("checked_at"),
+        }
+        return quota if any(value is not None for key, value in quota.items() if key != "checked_at") else None
+
+    @classmethod
+    def _account_summary(cls, item: Dict[str, Any]) -> Dict[str, Any]:
         """An account as the console shows it: no cookie values, no proxy address (it may hold a password)."""
         expires = [value for value in (item.get("cookie_expires") or {}).values() if isinstance(value, (int, float))]
+        meta = item.get("meta") or {}
+        now = time.time()
+        blocked = {kind: until for kind, until in (meta.get("kind_blocked_until") or {}).items()
+                   if isinstance(until, (int, float)) and until > now}
         return {
             "id": item.get("id"), "label": item.get("label"), "status": item.get("status"),
             "enabled": item.get("enabled"), "cooldown_until": item.get("cooldown_until"),
             "last_error": item.get("last_error"), "last_used_at": item.get("last_used_at"),
             "success_count": item.get("success_count"), "fail_count": item.get("fail_count"),
             "proxy": bool(item.get("proxy")), "session_expires": min(expires) if expires else None,
-            "quota": (item.get("meta") or {}).get("quota"),
+            "quota": cls._quota_of(meta.get("quota")), "blocked": blocked,
         }
 
     @staticmethod
@@ -535,6 +553,12 @@ class MuseProvider(Provider):
         payload = await self._json("POST", self._account_path(account_id) + "/renew", timeout=60, admin=True)
         payload = payload if isinstance(payload, dict) else {}
         return {"ok": bool(payload.get("ok")), "error": payload.get("error")}
+
+    async def account_quota(self, account_id: str, refresh: bool = False) -> Dict[str, Any]:
+        """Read the account's usage from muse.ai (the gateway caches it for a while; ``refresh`` reads the page again)."""
+        path = self._account_path(account_id) + "/quota" + ("?refresh=1" if refresh else "")
+        payload = await self._json("GET", path, timeout=90, admin=True)
+        return {"quota": self._quota_of((payload or {}).get("quota") if isinstance(payload, dict) else None)}
 
     async def login_start(self, label: str, timeout: float) -> Dict[str, Any]:
         return await self._json("POST", "/admin/login", timeout=40, body={"label": label, "timeout": timeout}, admin=True)

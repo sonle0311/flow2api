@@ -12,7 +12,8 @@ SETTINGS = {
     "models": ["muse-chat", "muse-image", "muse-video"],
 }
 ACCOUNTS = [
-    {"id": "acc_1", "label": "me@example.test", "status": "active", "enabled": True, "last_error": None, "session_expires": 1900000000, "quota": {"percent": 12}},
+    {"id": "acc_1", "label": "me@example.test", "status": "active", "enabled": True, "last_error": None, "session_expires": 1900000000,
+     "quota": {"plan": "Free plan", "used_percent": 12.0, "resets": "Dec 8", "extra_left": "1B tokens left"}, "blocked": {"video": 9999999999}},
     {"id": "acc_2", "label": "old@example.test", "status": "invalid", "enabled": True, "last_error": "session expired", "session_expires": None, "quota": None},
 ]
 
@@ -66,20 +67,26 @@ def muse_page(browser_page):
             else:
                 reply(route, {"success": True, "created": state.get("import_created", True), "missing_cookies": [], "account": {"id": "acc_9", "label": "added"}})
         else:
-            reply(route, {"success": True, "accounts": ACCOUNTS})
+            listed = [dict(account) for account in ACCOUNTS]
+            if state.get("lazy") and not state.get("quota_read"):
+                listed[0]["quota"] = None
+            reply(route, {"success": True, "accounts": listed})
 
     def account_one(route):
         request = route.request
         path = request.url.split("/api/providers/muse/accounts/")[1]
         body = json.loads(request.post_data) if request.post_data else None
         seen["accounts"].append((request.method, path, body))
-        if path.endswith("/renew") and state.get("renew_fails"):
+        if path.split("?")[0].endswith("/quota"):
+            state["quota_read"] = True
+            reply(route, {"success": True, "quota": None if state.get("no_quota") else {"plan": "Free plan", "used_percent": 12.0, "resets": "Dec 8", "extra_left": None}})
+        elif path.endswith("/renew") and state.get("renew_fails"):
             reply(route, {"success": True, "ok": False, "error": "muse.ai redirected to login"})
         else:
             reply(route, {"success": True, "ok": True, "account": {"id": "acc_1"}, "deleted": "acc_1"})
 
     page.route(re.compile(r"/api/providers/muse/accounts$"), accounts)
-    page.route(re.compile(r"/api/providers/muse/accounts/acc_[A-Za-z0-9]+(/(reset|renew))?$"), account_one)
+    page.route(re.compile(r"/api/providers/muse/accounts/acc_[A-Za-z0-9]+(/(reset|renew|quota))?(\?.*)?$"), account_one)
     page.route(re.compile(r"/api/providers/muse/login$"), login)
     def key_from_file(route):
         seen["key_from_file"] = seen.get("key_from_file", 0) + 1
@@ -267,7 +274,9 @@ def test_accounts_show_status_expiry_quota_and_the_last_error(muse_page):
     page, _, _ = muse_page
     rows = page.locator("#museAccountsBody tr")
     first, second = rows.nth(0).inner_text(), rows.nth(1).inner_text()
-    assert "me@example.test" in first and "active" in first and "12%" in first
+    assert "me@example.test" in first and "active" in first
+    assert "Free plan" in first and "12% of this week used" in first and "renews Dec 8" in first and "1B tokens left" in first
+    assert "video paused until" in first and "paused" not in second
     assert "invalid" in second and "session expired" in second
     assert "bg-red-50" in rows.nth(1).locator("span").first.get_attribute("class")
 
@@ -319,10 +328,45 @@ def test_each_account_row_has_the_actions_that_make_sense_for_it(muse_page):
     rows = page.locator("#museAccountsBody tr")
     healthy = [b.get_attribute("data-muse-action") for b in rows.nth(0).locator("button").all()]
     invalid = [b.get_attribute("data-muse-action") for b in rows.nth(1).locator("button").all()]
-    assert healthy == ["disable", "renew", "delete"]
-    assert invalid == ["disable", "reset", "renew", "delete"]
+    assert healthy == ["disable", "renew", "quota", "delete"]
+    assert invalid == ["disable", "reset", "renew", "quota", "delete"]
     assert "sign in again" in rows.nth(1).inner_text()
     assert "sign in again" not in rows.nth(0).inner_text()
+
+
+def test_the_usage_button_asks_for_a_fresh_reading_and_says_when_there_is_none(muse_page):
+    page, seen, state = muse_page
+    button = page.locator('#museAccountsBody tr').nth(0).locator('button[data-muse-action="quota"]')
+    button.click()
+    playwright_api.expect(page.locator("#museAccountsStatus")).to_have_text("Usage updated.")
+    assert seen["accounts"][-1][:2] == ("POST", "acc_1/quota?refresh=true")
+    state["no_quota"] = True
+    button.click()
+    playwright_api.expect(page.locator("#museAccountsStatus")).to_have_text("muse.ai showed no usage figures for this account.")
+
+
+def test_an_active_account_without_a_reading_is_asked_once_when_the_list_loads(muse_page):
+    page, seen, state = muse_page
+    state["lazy"] = True
+    page.locator("#museRefresh").click()
+    for _ in range(40):   # the row already shows the old reading until the list is loaded again
+        if any("quota" in call[1] for call in seen["accounts"]):
+            break
+        page.wait_for_timeout(100)
+    playwright_api.expect(page.locator("#museAccountsBody tr").nth(0)).to_contain_text("Free plan")
+    asked = [call for call in seen["accounts"] if "quota" in call[1]]
+    assert [call[1] for call in asked] == ["acc_1/quota"], "once, without refresh, and never for the invalid account"
+    page.locator("#museRefresh").click()
+    page.wait_for_timeout(300)
+    assert len([call for call in seen["accounts"] if "quota" in call[1]]) == 1, "not asked again"
+
+
+def test_the_models_the_gateway_really_serves_replace_the_built_in_list(muse_page):
+    page, _, state = muse_page
+    show_settings(page)
+    state["probe"]["models"] = ["muse-chat", "muse-image", "muse-video", "muse-extra-1"]
+    page.locator("#museTest").click()
+    playwright_api.expect(page.locator("#museModels")).to_contain_text("muse-extra-1")
 
 
 def test_actions_call_the_matching_route(muse_page):

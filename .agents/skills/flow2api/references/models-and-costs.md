@@ -26,5 +26,5 @@ Nguồn thứ hai, chỉ có khi chủ server bật Muse (`check` cho biết). H
 
 - Chọn ở người dùng, không tự thay Flow: chất lượng, phong cách và hành vi khác. Dùng khi họ yêu cầu, hoặc để so sánh, hoặc khi Flow bị chặn/hết credit và họ đồng ý đổi.
 - Chỉ chọn được tỷ lệ (ảnh 1:1, 16:9, 9:16, 4:3, 3:4; video 16:9, 9:16, 1:1) và độ dài video (5, 8 hoặc 10 s). Cả hai chỉ là gợi ý đưa vào prompt; độ dài và tỷ lệ thật do muse.ai quyết.
-- Không có cỡ 2K/4K, mode, nháp 360p, extend, edit. Không có số credit để báo: không vào sổ credit Flow, và muse.ai có hạn mức riêng theo tài khoản.
+- Không có cỡ 2K/4K, mode, nháp 360p, extend, edit. **Độ phân giải do muse.ai quyết:** ảnh 1:1 đo ba lần đều ra 498×498 px, kể cả khi prompt xin 2048×2048/4K; video đo một lần ra 1280×720. Cần ảnh lớn thì dùng Flow. Không có số credit để báo: không vào sổ credit Flow, và muse.ai có hạn mức riêng theo tài khoản.
 - Thời gian, mỗi con số là một lần đo ngày 1/12/2026: ảnh 21 s (35 s tính cả script); video 5 s 16:9 mất 81 s, ra 1280×720 dài đúng 5,0 s.

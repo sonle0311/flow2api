@@ -209,6 +209,11 @@ async def muse_account_renew(account_id: str, token: str = Depends(verify_admin_
     return await _account_action(lambda: _muse().account_renew(account_id))
 
 
+@router.post("/api/providers/muse/accounts/{account_id}/quota")
+async def muse_account_quota(account_id: str, refresh: bool = False, token: str = Depends(verify_admin_token)):
+    return await _account_action(lambda: _muse().account_quota(account_id, refresh))
+
+
 @router.post("/api/providers/muse/login")
 async def muse_login_start(request: MuseLoginRequest, token: str = Depends(verify_admin_token)):
     try:
