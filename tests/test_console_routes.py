@@ -85,3 +85,13 @@ def test_the_console_sidebar_links_to_the_agent_skill_tab_in_every_language():
     assert re.search(r'<a href="/manage#skills">.*?data-t="nav\.skills"', html, re.S)
     assert all(catalog[language].get("nav.skills") for language in ("en", "vi", "zh-CN"))
     assert "/manage#muse" not in html and all("nav.muse" not in catalog[language] for language in catalog)
+
+
+@pytest.mark.parametrize("page", ["manage.html", "test.html", "login.html"])
+def test_every_static_asset_a_classic_page_loads_is_actually_served(page):
+    import re
+    html = (ROOT / "static" / page).read_text(encoding="utf-8")
+    assets = sorted(set(re.findall(r'(?:src|href)="(/static/[^"/]+\.(?:js|css))"', html)))
+    assert assets, page
+    missing = [asset for asset in assets if get(asset).status_code != 200]
+    assert not missing, "the page references files the server does not serve (allowlist in src/main.py): %s" % missing

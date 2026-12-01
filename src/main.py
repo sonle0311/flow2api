@@ -476,6 +476,7 @@ _INSTRUMENT_ASSETS = {
     "skills.js": "application/javascript",
     "logs.js": "application/javascript",
     "muse.js": "application/javascript",
+    "provider-tabs.js": "application/javascript",
     "instrument-shell.js": "application/javascript",
     "instrument-access.css": "text/css",
     "instrument-studio.css": "text/css",
