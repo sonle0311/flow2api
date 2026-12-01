@@ -263,6 +263,46 @@ class ValidationTests(Base):
         self.assertFalse(F._retryable(400, "bad mode")); self.assertFalse(F._retryable(403, "x", "model_not_allowed"))
 
 
+class MuseValidationTests(Base):
+    def plan(self, **job):
+        return F.plan_request(dict({"kind": "image", "prompt": "a fox", "model": "muse-image"}, **job), self.contract)
+
+    def test_muse_image_asks_only_for_a_ratio(self):
+        kind, body, plan = self.plan(aspect="portrait")
+        self.assertEqual((kind, body["model"], body["stream"]), ("image", "muse-image", True))
+        self.assertEqual(body["generationConfig"], {"imageConfig": {"aspectRatio": "9:16"}})
+        self.assertEqual(self.plan()[1]["generationConfig"], {"imageConfig": {"aspectRatio": "1:1"}})
+
+    def test_muse_video_asks_for_a_ratio_and_a_length_and_takes_one_first_frame(self):
+        kind, body, _ = self.plan(kind="video", model="muse-video")
+        self.assertEqual((kind, body["generationConfig"]), ("video", {"videoConfig": {"aspectRatio": "16:9", "durationSeconds": 5}}))
+        self.assertEqual(self.plan(kind="video", model="muse-video", aspect="9:16", duration=10)[1]["generationConfig"]["videoConfig"], {"aspectRatio": "9:16", "durationSeconds": 10})
+
+    def test_everything_muse_cannot_do_is_refused_before_anything_is_sent(self):
+        png = pathlib.Path(self.tmp) / "ref.png"
+        png.write_bytes(PNG)
+        bad = [
+            dict(model="muse-chat"), dict(model="muse-video"), dict(kind="video", model="muse-image"),
+            dict(size="2K"), dict(mode="i2v", kind="video", model="muse-video"), dict(draft=True, kind="video", model="muse-video"),
+            dict(kind="video", model="muse-video", source="MID.1"), dict(aspect="21:9"), dict(kind="video", model="muse-video", aspect="4:3"),
+            dict(kind="video", model="muse-video", duration=7), dict(duration=5), dict(ref=[str(png)] * 5),
+            dict(kind="video", model="muse-video", ref=[str(png)] * 2),
+        ]
+        for job in bad:
+            with self.assertRaises(F.Flow2APIError, msg=str(job)):
+                self.plan(**job)
+        self.assertEqual(len(self.plan(ref=[str(png)] * 4)[1]["messages"][0]["content"]), 5)
+        self.assertEqual(len(self.plan(kind="video", model="muse-video", ref=[str(png)])[1]["messages"][0]["content"]), 2)
+
+    def test_muse_gateway_errors_tell_the_agent_to_stop_and_report(self):
+        for code, word in (("provider_auth_failed", "Cấu hình"), ("provider_unreachable", "không chạy"), ("no_account_available", "đăng nhập lại")):
+            error = F.api_error(502, json.dumps({"error": {"message": "x", "code": code}}), None, "k")
+            self.assertIn(word, str(error)); self.assertFalse(error.retryable)
+
+    def test_muse_has_its_own_small_concurrency_limit(self):
+        self.assertEqual(2, F.MAX_PAR["muse"])
+
+
 class WireTests(Base):
     def test_image_through_the_job_api_uses_an_idempotency_key_and_records_the_job(self):
         meta = self.gen("image", name="pic")
@@ -434,6 +474,22 @@ class WireTests(Base):
         lines = [json.loads(l) for l in pathlib.Path(str(path) + ".results.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual(sorted(l["name"] for l in lines), ["log-0", "log-1"])
         self.assertTrue(all(l["ok"] and l["file"] and l["job_id"] for l in lines))
+
+    def test_a_muse_image_is_saved_like_any_other_through_the_job_api(self):
+        code, text, _ = self.batch([{"kind": "image", "model": "muse-image", "prompt": "a fox", "name": "fox", "aspect": "16:9"}])
+        self.assertEqual(code, 0, text)
+        body = self.posts()[0][3]
+        self.assertEqual((body["model"], body["generationConfig"]), ("muse-image", {"imageConfig": {"aspectRatio": "16:9"}}))
+        self.assertTrue((pathlib.Path(self.tmp) / "fox.png").is_file())
+        self.assertEqual(json.loads((pathlib.Path(self.tmp) / "fox.json").read_text())["model"], "muse-image")
+
+    def test_muse_jobs_run_at_most_two_at_a_time_whatever_parallel_asks(self):
+        jobs = [{"kind": "image", "model": "muse-image", "prompt": "p%d" % i, "name": "muse-par-%d" % i} for i in range(6)]
+        code, text, _ = self.batch(jobs, "--parallel", "6")
+        self.assertEqual(code, 0, text)
+        self.assertEqual(len(self.posts()), 6)
+        self.assertGreater(Fake.peak, 1)
+        self.assertLessEqual(Fake.peak, F.MAX_PAR["muse"])
 
     def test_an_invalid_job_stops_the_batch_before_anything_is_sent(self):
         jobs = self.named("bad", 3)

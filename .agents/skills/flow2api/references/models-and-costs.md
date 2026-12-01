@@ -19,3 +19,12 @@
 - `gemini-3.1-flash-image` (mặc định, 1K), `gemini-3.1-flash-lite-image` (nhanh, rẻ), `gemini-3.0-pro-image` (đẹp nhất). Cỡ 2K/4K và model pro tuỳ gói của tài khoản; thiếu quyền thì lỗi đến ngay lúc bắt đầu, chưa tạo gì.
 - Thời gian một ảnh (đo từ nhật ký server): `flash-lite` khoảng 21 s; `flash` 1K khoảng 47–73 s; cỡ 2K thêm 17–24 s phóng lớn; ảnh tham chiếu thêm 15–17 s mỗi ảnh ở lần tải đầu (xem "Ảnh tham chiếu" trong SKILL.md).
 - Ảnh Gemini có dấu ✦ nhỏ ở góc dưới phải: cắt hoặc che trước khi dùng.
+
+## Muse (muse.ai)
+
+Nguồn thứ hai, chỉ có khi chủ server bật Muse (`check` cho biết). Hai model: `muse-image` (chữ hoặc 1–4 ảnh tham chiếu thành ảnh) và `muse-video` (chữ, hoặc 1 ảnh làm hình đầu, thành video).
+
+- Chọn ở người dùng, không tự thay Flow: chất lượng, phong cách và hành vi khác. Dùng khi họ yêu cầu, hoặc để so sánh, hoặc khi Flow bị chặn/hết credit và họ đồng ý đổi.
+- Chỉ chọn được tỷ lệ (ảnh 1:1, 16:9, 9:16, 4:3, 3:4; video 16:9, 9:16, 1:1) và độ dài video (5, 8 hoặc 10 s). Cả hai chỉ là gợi ý đưa vào prompt; độ dài và tỷ lệ thật do muse.ai quyết.
+- Không có cỡ 2K/4K, mode, nháp 360p, extend, edit. Không có số credit để báo: không vào sổ credit Flow, và muse.ai có hạn mức riêng theo tài khoản.
+- Thời gian, mỗi con số là một lần đo ngày 1/12/2026: ảnh 21 s (35 s tính cả script); video 5 s 16:9 mất 81 s, ra 1280×720 dài đúng 5,0 s.

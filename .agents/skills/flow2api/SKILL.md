@@ -1,6 +1,6 @@
 ---
 name: flow2api
-description: Generates images and videos through the user's own Flow2API gateway (Nano Banana / Gemini image, Omni 1.2, Veo 3.1) from any project, one at a time or in large parallel batches, including cheap 360p drafts, start and end frames, video extend and edit. Use when the user asks to "gen ảnh", "tạo ảnh AI", "tạo video AI", make character art, keyframes, storyboards, thumbnails, image edits, image-to-video or reference-to-video, produce dozens of images, or extend or edit a Flow video, or mentions Flow2API, Veo, Omni or nano banana. Also use to check the gateway connection, see which models a key may use, or recover a job after a dropped connection. Every generation is paid, so never run one the user did not ask for. Not for operating or debugging the gateway server itself (use flow2api-gateway-ops).
+description: Generates images and videos through the user's own Flow2API gateway (Nano Banana / Gemini image, Omni 1.2, Veo 3.1, and Muse image and video from muse.ai when the gateway has Muse on) from any project, one at a time or in large parallel batches, including cheap 360p drafts, start and end frames, video extend and edit. Use when the user asks to "gen ảnh", "tạo ảnh AI", "tạo video AI", make character art, keyframes, storyboards, thumbnails, image edits, image-to-video or reference-to-video, produce dozens of images, or extend or edit a Flow video, or mentions Flow2API, Veo, Omni, nano banana, Muse or muse.ai. Also use to check the gateway connection, see which models a key may use, or recover a job after a dropped connection. Every generation is paid, so never run one the user did not ask for. Not for operating or debugging the gateway server itself (use flow2api-gateway-ops).
 license: Proprietary
 metadata:
   project: flow2api
@@ -44,11 +44,25 @@ python3 $S video "đổi màu áo" --mode edit --source <media_id> --duration <�
 python3 $S jobs                  # job gần đây của key này
 python3 $S job <job_id> --out .. # lấy kết quả job đã gửi (sau khi mất kết nối)
 python3 $S batch jobs.jsonl      # nhiều sản phẩm song song (mục dưới)
+python3 $S image "prompt" --model muse-image --aspect 16:9 --out ...             # Muse (muse.ai), nếu server bật Muse
+python3 $S video "prompt" --model muse-video --aspect 9:16 --duration 8 --out ... # Muse video
 ```
 
 - `--dry-run` (cho `image`, `video`, `batch`): kiểm tra và in request, không gửi gì. `--prompt-file file.txt` cho prompt dài.
 - Mỗi kết quả lưu `<name>.png|.mp4` và `<name>.json` (model, cấu hình, prompt, `job_id`, `media_id`). **Giữ `media_id`** để extend/edit. `<name>.job` ghi job id ngay khi server nhận.
 - Model, thời lượng, chi phí: [references/models-and-costs.md](references/models-and-costs.md). Mặc định: video `omni-1.2-flash`, ảnh `gemini-3.1-flash-image` 1K.
+
+## Muse (muse.ai): nguồn ảnh và video thứ hai
+
+Server có thể bật thêm Muse, tạo ảnh và video bằng muse.ai (qua cổng muse2api). Chỉ có `muse-image` và `muse-video`; `muse-chat` chỉ trả lời chữ, đừng dùng để tạo ảnh/video.
+
+- **Có dùng được không:** `python3 $S check` in `muse-image` / `muse-video` là "có (Muse)" hoặc "KHÔNG". "KHÔNG" nghĩa là server tắt Muse hoặc key này không được phép: dùng Flow, hoặc báo người dùng bật Muse (Cấu hình → Muse). Đừng tự sửa cấu hình server.
+- **Khi nào dùng:** khi người dùng nói rõ Muse/muse.ai, muốn so sánh với Flow, hoặc Flow đang bị chặn (`UNUSUAL_ACTIVITY`) hay hết credit **và người dùng đồng ý đổi nguồn**. Chất lượng và phong cách khác Flow nên không tự đổi giữa lô.
+- **Lệnh:** thêm `--model muse-image` hoặc `--model muse-video`; trong `jobs.jsonl` là `"model":"muse-video"`. Ví dụ: `{"kind":"video","model":"muse-video","prompt":"...","aspect":"16:9","duration":5,"out":"out","name":"clip-01"}`.
+- **Tuỳ chọn duy nhất:** `--aspect` (ảnh 1:1, 16:9, 9:16, 4:3, 3:4; video 16:9, 9:16, 1:1, mặc định ảnh 1:1, video 16:9), video thêm `--duration 5|8|10` (mặc định 5), và `--ref` (ảnh tối đa 4 ảnh tham chiếu; video tối đa 1 ảnh là hình đầu). **Tỷ lệ và độ dài chỉ là gợi ý** viết vào prompt cho muse.ai, không đảm bảo: mở file kiểm tra trước khi giao.
+- **Không có:** `--size`, `--mode`, `--draft`, `--source`, extend/edit, `media_id` (script từ chối các cờ đó miễn phí). Ảnh lưu `.webp`, video `.mp4`.
+- **Phí và tốc độ:** không trừ credit Flow và không vào sổ credit của key, nhưng dùng hạn mức tài khoản muse.ai. Đo một lần ngày 1/12/2026: ảnh 16:9 mất 21–35 s; video 5 s 16:9 mất 81 s, ra 1280×720, đúng 5,0 s, 9 MB. Mỗi con số chỉ là một lần đo. Server chờ video tối đa 900 s. Song song tối đa 2 (`FLOW2API_MAX_PARALLEL_MUSE`), tính riêng với giới hạn của Flow.
+- **Lỗi riêng của Muse, báo người dùng và dừng, không thử lại:** `provider_auth_failed` (server chưa có key đúng của cổng muse2api), `provider_unreachable` (cổng muse2api không chạy), `no_account_available` (hết tài khoản muse.ai sẵn sàng, cần đăng nhập lại ở trang Token). `provider_generation_failed` là muse.ai không tạo được: sửa prompt rồi thử lại một lần.
 
 ## Làm nhiều ảnh hoặc video: dùng `batch`, đừng chạy tuần tự
 

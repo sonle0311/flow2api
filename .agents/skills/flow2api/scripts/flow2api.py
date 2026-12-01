@@ -36,8 +36,15 @@ DRAFT_MAX_REFS = 10
 DEFAULT_PARALLEL = 4        # batch: how many generations run at once. Measured 2026-11-30: 282 requests in one hour (mostly video, six at a time) made Flow answer UNUSUAL_ACTIVITY_TOO_MUCH_TRAFFIC and reset connections
 FRAMES_END_MAX_SECONDS = 10   # Omni 1.2 frames: an end frame (2 images) exists for 3-10 s, 11-15 s take a start frame only
 ASPECT_WORDS = {"landscape": "16:9", "portrait": "9:16", "square": "1:1", "four-three": "4:3", "three-four": "3:4"}
-MAX_PAR = {"image": int(os.environ.get("FLOW2API_MAX_PARALLEL_IMAGE", 9)), "video": int(os.environ.get("FLOW2API_MAX_PARALLEL_VIDEO", 3))}
+MAX_PAR = {"image": int(os.environ.get("FLOW2API_MAX_PARALLEL_IMAGE", 9)), "video": int(os.environ.get("FLOW2API_MAX_PARALLEL_VIDEO", 3)),
+           "muse": int(os.environ.get("FLOW2API_MAX_PARALLEL_MUSE", 2))}   # muse.ai runs in the gateway's two browser tabs
 _SEM = {k: threading.Semaphore(v) for k, v in MAX_PAR.items()}
+# Muse (muse.ai through the gateway's optional muse provider) is not in the Flow registry, so its few choices live here.
+# They must equal what the gateway offers in Studio; tests/test_flow2api_skill.py compares them with src/providers/muse.py.
+MUSE_MODEL = {"image": "muse-image", "video": "muse-video"}
+MUSE_RATIOS = {"image": ["1:1", "16:9", "9:16", "4:3", "3:4"], "video": ["16:9", "9:16", "1:1"]}
+MUSE_VIDEO_SECONDS = [5, 8, 10]
+MUSE_MAX_REFS = {"image": 4, "video": 1}   # video: 1 = the first frame
 MAX_REF_BYTES = 20 * 1024 * 1024
 MAX_BUSY_RETRIES = 4          # HTTP 429 and other pre-submission rejections
 MAX_CAPTCHA_RETRIES = 3       # reCAPTCHA / quota failures reported after a job started
@@ -139,6 +146,30 @@ def resolve_video(contract, model, mode, aspect, duration, nrefs, source):
     return {"model": model, "mode": mode, "variant": variant["id"], "cfg": {"durationSeconds": duration, "aspectRatio": aspect, "mode": mode}}
 
 
+def resolve_muse(kind, model, aspect, duration, nrefs, mode, size, draft, source):
+    """Check a Muse request. Muse takes a ratio (and for video a length) as hints, plus reference images; nothing else."""
+    if model != MUSE_MODEL.get(kind):
+        raise Flow2APIError("%s is not a Muse %s model: use %s (muse-chat only answers text)" % (model, kind, MUSE_MODEL.get(kind)))
+    if mode not in (None, "auto") or source or draft:
+        raise Flow2APIError("Muse has no --mode, --source or --draft (no extend, edit or 360p drafts)")
+    if size:
+        raise Flow2APIError("Muse has no --size; choose --aspect (%s)" % ", ".join(MUSE_RATIOS[kind]))
+    aspect = _aspect(aspect, MUSE_RATIOS[kind][0])
+    if aspect not in MUSE_RATIOS[kind]:
+        raise Flow2APIError("aspect %s not offered by %s (allowed %s)" % (aspect, model, MUSE_RATIOS[kind]))
+    cfg = {"aspectRatio": aspect}
+    if kind == "video":
+        duration = int(duration or MUSE_VIDEO_SECONDS[0])
+        if duration not in MUSE_VIDEO_SECONDS:
+            raise Flow2APIError("duration %s s not offered by %s (allowed %s)" % (duration, model, MUSE_VIDEO_SECONDS))
+        cfg["durationSeconds"] = duration
+    elif duration:
+        raise Flow2APIError("--duration only applies to video")
+    if nrefs > MUSE_MAX_REFS[kind]:
+        raise Flow2APIError("%s takes 0–%d reference images, got %d" % (model, MUSE_MAX_REFS[kind], nrefs))
+    return {"model": model, "mode": "auto", "variant": model, "cfg": cfg}
+
+
 def resolve_draft(aspect, duration, nrefs, mode, source):
     """Omni 1.2 360p drafts (a third of the credits) are requested by explicit id, without generationConfig."""
     if mode not in (None, "auto", "i2v") or source:
@@ -221,6 +252,9 @@ CODE_HINT = {
     "credit_budget_exceeded": "Key đã dùng hết hạn mức credit tháng; không thử lại, báo người dùng (reset ngày 1 tháng sau, UTC).",
     "model_not_allowed": "Key này không được dùng model đó; chạy `check` để xem danh sách được phép.",
     "idempotency_key_reused": "Idempotency-Key đã dùng với body khác.",
+    "provider_auth_failed": "Server Flow2API chưa có key đúng của cổng muse2api (Cấu hình → Muse); báo người dùng, không thử lại.",
+    "provider_unreachable": "Cổng muse2api không chạy hoặc không với tới được; báo người dùng, không thử lại.",
+    "no_account_available": "muse.ai không còn tài khoản sẵn sàng (hết phiên đăng nhập hoặc đang nghỉ); báo người dùng đăng nhập lại ở trang Token → Tài khoản muse.ai.",
 }
 
 
@@ -504,7 +538,7 @@ def generate(kind, body, out_dir, name, root, key, quiet=False, transport="auto"
         content, mid = with_retries(lambda: post_stream(root, key, dict(body, stream=True), log, timeout), log)
         return content, mid, None
 
-    with _SEM[kind]:
+    with _SEM["muse" if str(body["model"]).startswith("muse-") else kind]:
         for n in range(MAX_CAPTCHA_RETRIES + 1):
             try:
                 content, mid, job_id = attempt()
@@ -567,6 +601,8 @@ def cmd_check(a):
         print("sắp bị gỡ %s: %s" % (day, ", ".join(sorted(fams))))
     drafts = sum(1 for mid in listing if mid.startswith(DRAFT_FAMILY + "-360p-"))
     print("360p draft (omni-1.2-flash-360p-*): %s" % ("có %d id" % drafts if drafts else "không có"))
+    for mid in MUSE_MODEL.values():
+        print("  %-24s %s" % (mid, "có (Muse)" if mid in listing else "KHÔNG (server tắt Muse hoặc key không được phép; Flow vẫn dùng bình thường)"))
     try:
         http_json(root, key, "GET", "/v1/jobs?limit=1", timeout=20); print("job API (/v1/jobs): có (an toàn khi mất kết nối, có Idempotency-Key)")
     except Flow2APIError as e:
@@ -596,7 +632,11 @@ def cmd_models(a):
             print("  %-16s %-6s %s | %s s | %s ảnh | mặc định %d s %s" % (fam, mode, ",".join(sorted({v["aspectRatio"] for v in vs})), _span({v["durationSeconds"] for v in vs}),
                   "/".join(str(lo) if lo == hi else "%d–%s" % (lo, "nhiều" if hi is None else hi) for lo, hi in imgs), d["durationSeconds"], d["aspectRatio"]))
     print("  %-16s %-6s 16:9,9:16 | %s s | 0–%d ảnh | --draft: 1/3 credit, id tường minh omni-1.2-flash-360p-{N}s-{landscape|portrait}" % (DRAFT_FAMILY, "360p", _span(DRAFT_DURATIONS), DRAFT_MAX_REFS))
-    print("Nguồn: references/contract.json (sinh từ gateway). Model sắp bị gỡ: chạy `check`. Giới hạn song song: ảnh %d, video %d" % (MAX_PAR["image"], MAX_PAR["video"]))
+    print("MUSE (muse.ai, chỉ có khi server bật Muse; không --size/--mode/--draft/--source, không có credit Flow):")
+    print("  %-16s aspect %s | 0–%d ảnh tham chiếu | mặc định %s" % (MUSE_MODEL["image"], ",".join(MUSE_RATIOS["image"]), MUSE_MAX_REFS["image"], MUSE_RATIOS["image"][0]))
+    print("  %-16s aspect %s | %s s (chỉ là gợi ý, độ dài thật do muse.ai quyết) | 0–%d ảnh (hình đầu) | mặc định %d s %s" % (
+        MUSE_MODEL["video"], ",".join(MUSE_RATIOS["video"]), ",".join(map(str, MUSE_VIDEO_SECONDS)), MUSE_MAX_REFS["video"], MUSE_VIDEO_SECONDS[0], MUSE_RATIOS["video"][0]))
+    print("Nguồn: references/contract.json (sinh từ gateway). Model sắp bị gỡ: chạy `check`. Giới hạn song song: ảnh %d, video %d, muse %d" % (MAX_PAR["image"], MAX_PAR["video"], MAX_PAR["muse"]))
     return 0
 
 
@@ -604,6 +644,9 @@ def plan_request(j, contract):
     """Validate one job dict and build its request. Returns (kind, body, info); raises Flow2APIError before any network call."""
     kind = j.get("kind", "image")
     refs = j.get("ref") or []
+    if str(j.get("model") or "").startswith("muse-"):
+        plan = resolve_muse(kind, j["model"], j.get("aspect"), j.get("duration"), len(refs), j.get("mode"), j.get("size"), j.get("draft"), j.get("source"))
+        return kind, build_body(kind, j["prompt"], j["model"], refs, plan["cfg"]), plan
     if kind == "image":
         model = j.get("model") or DEFAULT_IMAGE_MODEL
         cfg = validate_image(contract, model, j.get("aspect"), j.get("size"), len(refs))

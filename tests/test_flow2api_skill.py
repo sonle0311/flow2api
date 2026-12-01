@@ -58,3 +58,19 @@ def test_the_skills_own_suite_passes():
         capture_output=True, text=True, timeout=120,
     )
     assert result.returncode == 0, result.stderr[-2000:]
+
+
+def test_muse_choices_in_the_client_match_what_the_gateway_offers_in_studio(client):
+    from types import SimpleNamespace
+
+    from src.providers.muse import MuseProvider
+
+    store = SimpleNamespace(get=lambda name: {"enabled": True, "config": {}})
+    offered = {contract["id"]: contract for contract in MuseProvider(store).studio_contracts()}
+    for kind in ("image", "video"):
+        contract = offered[client.MUSE_MODEL[kind]]
+        assert contract["type"] == kind
+        assert contract["parameters"]["aspectRatio"]["values"] == client.MUSE_RATIOS[kind]
+        assert {variant["max_images"] for variant in contract["variants"]} == {client.MUSE_MAX_REFS[kind]}
+    assert offered["muse-video"]["parameters"]["durationSeconds"]["values"] == client.MUSE_VIDEO_SECONDS
+    assert "imageSize" not in offered["muse-image"]["parameters"], "the client refuses --size for Muse"

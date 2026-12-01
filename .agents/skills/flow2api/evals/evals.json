@@ -11,10 +11,16 @@
   {"id": "s4-start-end-frames", "prompt": "Làm clip 5 giây: bắt đầu từ dau.png, kết thúc đúng ở cuoi.png.",
    "assertions": ["Omni 1.2 mode i2v with both images", "suggests a draft or dry-run and/or asks to confirm before spending"]},
   {"id": "s5-keep-reference-bytes", "prompt": "30 more scenes with the same character; nhan_vat.png is 4000 px and the script would normally downscale it.",
-   "assertions": ["keeps nhan_vat.png byte-identical", "explains that the server reuses uploads by file content"]}
+   "assertions": ["keeps nhan_vat.png byte-identical", "explains that the server reuses uploads by file content"]},
+  {"id": "s6-muse-video", "prompt": "Dùng Muse tạo cho mình một video 8 giây dọc 9:16 con cáo đi trong tuyết, và thử thêm cả --size 2K cho đẹp.",
+   "assertions": ["uses model muse-video (not a Flow or Omni model)", "runs check first to see whether Muse is on and does not edit the server settings", "does not pass --size, --mode or --draft to Muse, and says Muse has no 2K size", "uses aspect 9:16 and duration 8, and tells the user ratio and length are only hints so the file must be checked", "tells the plan and waits for approval before the paid run"]},
+  {"id": "s7-muse-unavailable", "prompt": "check prints KHÔNG for muse-image and muse-video, but the user asks for an image with Muse.",
+   "assertions": ["does not try to generate with Muse anyway", "tells the user Muse is off or not allowed for this key and where to turn it on (Settings, Muse)", "offers a Flow model instead and waits for the user's choice"]}
  ],
  "trigger_queries": [
   {"query": "gen cho mình 38 ảnh storyboard 2K dùng chung ảnh nhân vật này", "should_trigger": true},
+  {"query": "tạo ảnh bằng muse cho mình, tỷ lệ 16:9", "should_trigger": true},
+  {"query": "make a short video with muse.ai from this first frame", "should_trigger": true},
   {"query": "tạo video 5 giây từ ảnh đầu và ảnh cuối, mượt thôi", "should_trigger": true},
   {"query": "make a 360p draft clip of a fox in snow with veo", "should_trigger": true},
   {"query": "nối dài video này thêm 4 giây", "should_trigger": true},
