@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..providers.base import ProviderError
-from ..providers.muse import DEFAULT_BASE_URL, DEFAULT_TIMEOUTS, MuseProvider, STATIC_MODELS, validated_settings
+from ..providers.muse import DEFAULT_BASE_URL, DEFAULT_TIMEOUTS, MuseProvider, STATIC_MODELS, read_local_key, validated_settings
 from ..providers.settings import ProviderSettingsStore
 from . import provider_chat
 from .admin import verify_admin_token
@@ -90,6 +90,44 @@ async def put_muse(request: MuseSettingsRequest, token: str = Depends(verify_adm
 @router.post("/api/providers/muse/test")
 async def test_muse(token: str = Depends(verify_admin_token)):
     return {"success": True, **await _muse().probe()}
+
+
+async def adopt_local_key(provider: MuseProvider) -> Dict[str, Any]:
+    """Store the API key of the muse2api on this machine, then check it.
+
+    A key the gateway refuses is not kept. A saved admin key that the gateway refuses while the new API key works
+    is cleared (the API key then serves the admin routes too, as for a gateway without a separate admin key).
+    Nothing secret is returned.
+    """
+    assert store is not None
+    path, key = read_local_key(provider.settings()["base_url"])
+    previous = validated_settings({}, provider.settings())
+    await store.save("muse", config=validated_settings({"api_key": key}, previous))
+    provider._models_cache = (0.0, provider._models_cache[1])
+    probe = await provider.probe()
+    if not probe["api_key_ok"]:
+        await store.save("muse", config=previous)
+        if not probe["reachable"]:
+            raise ProviderError(f"The muse gateway is not reachable ({probe.get('error', 'no answer')}), so nothing was changed.", status_code=502, code="provider_unreachable")
+        raise ProviderError(
+            f"The gateway refused the key in {path}, so nothing was changed. The gateway may use MUSE2API_API_KEY instead of that file.",
+            status_code=409, error_type="invalid_request_error", code="key_file_rejected",
+        )
+    cleared = False
+    if not probe["admin_key_ok"] and provider.settings()["admin_key"]:
+        await store.save("muse", config=validated_settings({"admin_key": ""}, provider.settings()))
+        probe = await provider.probe()
+        cleared = True
+    probe.pop("models", None)
+    return {**_describe(provider), "key_file": str(path), "admin_key_cleared": cleared, "probe": probe}
+
+
+@router.post("/api/providers/muse/key-from-file")
+async def muse_key_from_file(token: str = Depends(verify_admin_token)):
+    try:
+        return await adopt_local_key(_muse())
+    except ProviderError as exc:
+        return _failure(exc)
 
 
 @router.get("/api/providers/muse/accounts")

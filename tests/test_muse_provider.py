@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import httpx
 from fastapi import FastAPI
@@ -634,6 +634,90 @@ class AdminTests(MuseCase):
                              ("DELETE", "/api/providers/muse/accounts/acc_1"), ("POST", "/api/providers/muse/accounts/acc_1/reset"),
                              ("POST", "/api/providers/muse/accounts/acc_1/renew")):
             self.assertIn((await self.client.request(method, path, json={})).status_code, (401, 403, 422), path)
+
+
+class LocalKeyTests(MuseCase):
+    LOCAL = "http://127.0.0.1:18610"
+
+    def key_folder(self, content):
+        folder = Path(self.temp.name) / "muse2api"
+        (folder / "data").mkdir(parents=True)
+        if content is not None:
+            (folder / "data" / "api_key").write_text(content, encoding="utf-8")
+        patcher = patch("src.providers.muse.local_gateway_folders", lambda: [folder])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return folder
+
+    async def save(self, **overrides):
+        config = {"base_url": self.LOCAL, "api_key": "typed-by-hand", "admin_key": "", "chat_timeout": 300, "image_timeout": 300, "video_timeout": 900, **overrides}
+        await self.store.save("muse", config=config)
+
+    def post(self):
+        return self.client.post("/api/providers/muse/key-from-file", headers=self.admin_headers())
+
+    async def test_the_key_in_the_gateways_folder_is_saved_and_never_returned(self):
+        folder = self.key_folder("gateway-key\n")
+        await self.save()
+        response = await self.post()
+        self.assertEqual(200, response.status_code, response.text)
+        body = response.json()
+        self.assertEqual((True, False, str(folder / "data" / "api_key")), (body["has_api_key"], body["admin_key_cleared"], body["key_file"]))
+        self.assertTrue(body["probe"]["api_key_ok"] and body["probe"]["admin_key_ok"])
+        self.assertNotIn("gateway-key", response.text)
+        self.assertEqual("gateway-key", self.provider.settings()["api_key"])
+        reloaded = ProviderSettingsStore(self.db)
+        await reloaded.load()
+        self.assertEqual("gateway-key", reloaded.get("muse")["config"]["api_key"], "it survives a restart")
+
+    async def test_an_admin_key_the_gateway_refuses_is_cleared_but_a_working_one_is_kept(self):
+        self.key_folder("gateway-key")
+        await self.save(admin_key="typed-wrong")
+        body = (await self.post()).json()
+        self.assertTrue(body["admin_key_cleared"])
+        self.assertEqual(("gateway-key", ""), (self.provider.settings()["api_key"], self.provider.settings()["admin_key"]))
+        self.assertTrue(body["probe"]["admin_key_ok"])
+        await self.save(admin_key="gateway-key")
+        self.assertFalse((await self.post()).json()["admin_key_cleared"])
+        self.assertEqual("gateway-key", self.provider.settings()["admin_key"])
+
+    async def test_a_key_the_gateway_refuses_changes_nothing(self):
+        self.key_folder("some-other-key")
+        await self.save(api_key="gateway-key", admin_key="gateway-key")
+        response = await self.post()
+        self.assertEqual((409, "key_file_rejected"), (response.status_code, response.json()["code"]))
+        self.assertNotIn("some-other-key", response.text)
+        self.assertEqual(("gateway-key", "gateway-key"), (self.provider.settings()["api_key"], self.provider.settings()["admin_key"]))
+
+    async def test_a_gateway_that_is_down_changes_nothing_and_says_so(self):
+        self.key_folder("gateway-key")
+        await self.save()
+        self.provider._transport = httpx.MockTransport(lambda request: (_ for _ in ()).throw(httpx.ConnectError("x")))
+        await self.provider.close()
+        response = await self.post()
+        self.assertEqual((502, "provider_unreachable"), (response.status_code, response.json()["code"]))
+        self.assertEqual("typed-by-hand", self.provider.settings()["api_key"])
+
+    async def test_a_gateway_on_another_machine_never_has_a_file_read(self):
+        self.key_folder("gateway-key")
+        await self.save(base_url=GATEWAY)
+        response = await self.post()
+        self.assertEqual((400, "gateway_not_local"), (response.status_code, response.json()["code"]))
+        self.assertEqual("typed-by-hand", self.provider.settings()["api_key"])
+        self.assertEqual([], self.gateway.requests)
+
+    async def test_a_missing_or_unusable_file_is_a_404_that_says_where_it_looked(self):
+        folder = self.key_folder(None)
+        await self.save()
+        missing = await self.post()
+        self.assertEqual((404, "key_file_not_found"), (missing.status_code, missing.json()["code"]))
+        self.assertIn(str(folder), missing.json()["message"])
+        (folder / "data" / "api_key").write_text("two words\nand a line", encoding="utf-8")
+        self.assertEqual(404, (await self.post()).status_code)
+        self.assertEqual("typed-by-hand", self.provider.settings()["api_key"])
+
+    async def test_the_route_needs_an_admin_session(self):
+        self.assertIn((await self.client.post("/api/providers/muse/key-from-file")).status_code, (401, 403))
 
 
 class HelperTests(unittest.TestCase):

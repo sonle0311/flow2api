@@ -10,10 +10,13 @@ gateway's own address.
 from __future__ import annotations
 
 import asyncio
+import os
 import json
 import re
 import time
+from pathlib import Path
 from typing import Any, AsyncIterator, Dict, List, Optional, Set
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -561,3 +564,43 @@ def validated_settings(changes: Dict[str, Any], current: Dict[str, Any]) -> Dict
         else:
             raise ValueError(f"unknown setting: {key}")
     return config
+
+
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+LOCAL_FOLDER_ENV = "FLOW2API_MUSE2API_DIR"
+
+
+def local_gateway_folders() -> List[Path]:
+    """Where a muse2api installed on this machine usually lives; the environment variable comes first."""
+    folders: List[Path] = []
+    if os.environ.get(LOCAL_FOLDER_ENV):
+        folders.append(Path(os.environ[LOCAL_FOLDER_ENV]).expanduser())
+    home = Path.home()
+    folders += [Path(__file__).resolve().parents[2].parent / "muse2api", home / "muse2api", home / "Projects" / "muse2api"]
+    return folders
+
+
+def read_local_key(base_url: str) -> tuple[Path, str]:
+    """The API key file (``data/api_key``) of a muse2api that runs on this machine, and its content.
+
+    Only for a gateway address on this machine, so the file of some other program can never be sent anywhere.
+    """
+    if urlsplit(base_url).hostname not in LOOPBACK_HOSTS:
+        raise ProviderError(
+            "The gateway is not on this machine, so its key file cannot be read here. Paste the key by hand.",
+            status_code=400, error_type="invalid_request_error", code="gateway_not_local",
+        )
+    folders = local_gateway_folders()
+    for folder in folders:
+        path = folder / "data" / "api_key"
+        try:
+            text = path.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError):
+            continue
+        if 8 <= len(text) <= 500 and not any(ch.isspace() or ord(ch) < 32 for ch in text):
+            return path, text
+    raise ProviderError(
+        "No muse2api key file was found (data/api_key in: " + ", ".join(str(folder) for folder in folders)
+        + f"). Set {LOCAL_FOLDER_ENV} to the muse2api folder, or paste the key by hand.",
+        status_code=404, error_type="invalid_request_error", code="key_file_not_found",
+    )

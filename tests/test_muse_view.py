@@ -81,6 +81,16 @@ def muse_page(browser_page):
     page.route(re.compile(r"/api/providers/muse/accounts$"), accounts)
     page.route(re.compile(r"/api/providers/muse/accounts/acc_[A-Za-z0-9]+(/(reset|renew))?$"), account_one)
     page.route(re.compile(r"/api/providers/muse/login$"), login)
+    def key_from_file(route):
+        seen["key_from_file"] = seen.get("key_from_file", 0) + 1
+        if state.get("key_file_error"):
+            reply(route, {"success": False, "message": state["key_file_error"], "code": "key_file_not_found"}, 404)
+            return
+        state["settings"].update(has_api_key=True, has_admin_key=False)
+        reply(route, {**state["settings"], "key_file": "/me/muse2api/data/api_key", "admin_key_cleared": state.get("admin_cleared", False),
+                      "probe": {"reachable": True, "api_key_ok": True, "admin_key_ok": True, "driver": "browser", "accounts": {"total": 2, "available": 1}}})
+
+    page.route(re.compile(r"/api/providers/muse/key-from-file$"), key_from_file)
     open_page(page, base + "/manage")
     playwright_api.expect(page.locator("#museAccountsSection")).to_be_visible()
     playwright_api.expect(page.locator("#museAccountsBody tr")).to_have_count(2)
@@ -202,6 +212,36 @@ def test_a_wrong_admin_key_is_called_out_only_when_the_api_key_works(muse_page):
     state["probe"]["admin_key_ok"] = False
     page.locator("#museTest").click()
     playwright_api.expect(page.locator("#museTestResult")).to_contain_text("The admin key is wrong")
+
+
+def test_the_local_key_button_saves_the_key_and_reports_where_it_came_from(muse_page):
+    page, seen, state = muse_page
+    state["settings"]["has_api_key"] = False
+    show_settings(page)
+    page.locator("#museKeyFromFile").click()
+    playwright_api.expect(page.locator("#museStatus")).to_have_text("Key read from /me/muse2api/data/api_key and saved.")
+    assert seen["key_from_file"] == 1
+    assert page.locator("#museApiKey").input_value() == ""   # the key itself never reaches the page
+    assert "Saved" in page.locator("#museApiKey").get_attribute("placeholder")
+    playwright_api.expect(page.locator("#museTestResult")).to_contain_text("accepts the API key")
+    playwright_api.expect(page.locator("#museAccountsBody tr")).to_have_count(2)
+
+
+def test_the_local_key_button_says_when_it_cleared_a_refused_admin_key(muse_page):
+    page, _, state = muse_page
+    state["admin_cleared"] = True
+    show_settings(page)
+    page.locator("#museKeyFromFile").click()
+    playwright_api.expect(page.locator("#museStatus")).to_contain_text("was refused by the gateway, so it was cleared")
+
+
+def test_the_local_key_button_shows_why_it_could_not_help(muse_page):
+    page, _, state = muse_page
+    state["key_file_error"] = "No muse2api key file was found"
+    show_settings(page)
+    page.locator("#museKeyFromFile").click()
+    playwright_api.expect(page.locator("#museStatus")).to_have_text("Could not use the local key: No muse2api key file was found")
+    playwright_api.expect(page.locator("#museKeyFromFile")).to_be_enabled()
 
 
 def test_no_ready_account_points_to_the_accounts_section(muse_page):

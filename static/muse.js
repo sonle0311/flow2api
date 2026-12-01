@@ -304,6 +304,27 @@
         clearTimeout(state.loginTimer);
     }
 
+    // ---- the key of the muse2api that runs on this machine ----
+
+    async function useLocalKey() {
+        const button = byId('museKeyFromFile');
+        button.disabled = true;
+        say('museStatus', t('muse.keyFromFileBusy'));
+        try {
+            const result = await call('/api/providers/muse/key-from-file', {method: 'POST'});
+            if (!result.ok) { say('museStatus', t('muse.keyFromFileFailed {error}', {error: fail(result)}), 'error'); return; }
+            fill(result.body);
+            state.probe = result.body.probe;
+            renderProbe(state.probe);
+            say('museStatus', t(result.body.admin_key_cleared ? 'muse.keyFromFileClearedAdmin {path}' : 'muse.keyFromFileDone {path}', {path: result.body.key_file}));
+            loadAccounts();
+        } catch (error) {
+            say('museStatus', t('muse.keyFromFileFailed {error}', {error: error.message}), 'error');
+        } finally {
+            button.disabled = false;
+        }
+    }
+
     // ---- wiring ----
 
     let wired = false;
@@ -311,6 +332,7 @@
         if (wired) return;
         wired = true;
         byId('museSave').addEventListener('click', save);
+        byId('museKeyFromFile').addEventListener('click', useLocalKey);
         byId('museAddSubmit').addEventListener('click', addAccount);
         byId('museAccountsBody').addEventListener('click', (event) => {
             const button = event.target.closest('button[data-muse-action]');

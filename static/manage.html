@@ -798,6 +798,7 @@
                                 <button type="button" id="museClearApi" hidden class="rounded-md px-2 py-1 text-xs font-medium underline underline-offset-4 hover:bg-accent" data-i18n="muse.clearKey">Remove saved key</button>
                             </div>
                             <input id="museApiKey" type="password" spellcheck="false" autocomplete="new-password" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+                            <div><button type="button" id="museKeyFromFile" class="inline-flex items-center justify-center rounded-md border border-input px-3 py-2 text-xs font-medium hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-i18n="muse.keyFromFile">Use the key of the muse2api on this machine</button></div>
                             <p class="text-xs leading-5 text-muted-foreground" data-i18n="muse.apiKeyHelp">The key the gateway asks for on /v1: the content of the file data/api_key in the muse2api folder (or MUSE2API_API_KEY). On macOS, running cat data/api_key | pbcopy in that folder copies it without showing it. Leave this empty to keep the saved one.</p>
                         </div>
                         <div class="space-y-2">
