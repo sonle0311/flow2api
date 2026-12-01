@@ -14,7 +14,7 @@
 .muse-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem}
 .muse-login{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem}
 .muse-label{width:14rem;max-width:100%}
-.muse-accounts{margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--c-line)}
+.muse-accounts{padding-top:.25rem}
 .muse-add{border:1px solid var(--c-line);border-radius:.5rem;padding:.75rem 1rem}
 .muse-add-body>*+*{margin-top:.75rem}.muse-add-body{padding-top:.75rem}
 .muse-actions{display:flex;flex-wrap:wrap;gap:.25rem}
@@ -157,9 +157,10 @@
 
     const when = (seconds) => seconds ? new Date(seconds * 1000).toLocaleString(I18n.locale) : '-';
 
+    const quotaErrors = {};   // account id -> why its usage could not be read, until a reading works
     const quotaCell = (a) => {
         const q = a.quota;
-        if (!q) return '-';
+        if (!q) return quotaErrors[a.id] ? `<span class="text-muted-foreground">${esc(t('muse.quotaUnread {error}', {error: quotaErrors[a.id]}))}</span>` : '-';
         const lines = [q.plan ? `<strong>${esc(q.plan)}</strong>` : ''];
         if (typeof q.used_percent === 'number') lines.push(esc(t('muse.quotaUsed {percent}', {percent: Math.round(q.used_percent * 10) / 10})));
         if (q.resets) lines.push(esc(t('muse.quotaResets {date}', {date: q.resets})));
@@ -169,11 +170,16 @@
 
     function renderAccounts(accounts) {
         state.accounts = accounts;
+        if (window.ProviderTabs) ProviderTabs.setCount('muse', accounts.length ? accounts.filter((a) => a.enabled !== false && a.status === 'active').length + '/' + accounts.length : '');
         const body = byId('museAccountsBody');
         if (!accounts.length) {
             body.innerHTML = `<tr><td colspan="6" class="py-6 px-3 text-center text-sm text-muted-foreground">${esc(t('muse.noAccounts'))}</td></tr>`;
             return;
         }
+        // The gateway skips a paused account only while another one is not paused; when every usable account is
+        // paused for a kind it tries them all, so there is nothing to warn about.
+        const usable = accounts.filter((a) => a.enabled !== false && a.status !== 'invalid');
+        const allPaused = (kind) => usable.length > 0 && usable.every((a) => a.blocked && a.blocked[kind]);
         body.innerHTML = accounts.map((a) => {
             const status = a.enabled === false ? t('muse.disabled') : (a.status || '-');
             const bad = a.status && a.status !== 'active';
@@ -186,7 +192,7 @@
             ].map(([action, label, danger]) => `<button type="button" data-muse-action="${action}" data-id="${esc(a.id)}" data-label="${esc(a.label || a.id)}"${danger ? ' data-danger' : ''}>${esc(label)}</button>`).join('');
             const hints = [
                 ...(a.status === 'invalid' ? [t('muse.needsLogin')] : []),
-                ...Object.entries(a.blocked || {}).map(([kind, until]) => t('muse.blocked {kind} {time}', {kind, time: new Date(until * 1000).toLocaleTimeString(I18n.locale)})),
+                ...Object.entries(a.blocked || {}).filter(([kind]) => !allPaused(kind)).map(([kind, until]) => t('muse.blocked {kind} {time}', {kind, time: new Date(until * 1000).toLocaleTimeString(I18n.locale)})),
             ].map((text) => `<span class="muse-hint">${esc(text)}</span>`).join('');
             return `<tr><td class="py-2.5 px-3">${esc(a.label || a.id)}${a.proxy ? ' <span class="text-xs text-muted-foreground">(proxy)</span>' : ''}</td>
                 <td class="py-2.5 px-3"><span class="inline-flex items-center rounded px-2 py-0.5 text-xs ${bad || a.enabled === false ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}">${esc(status)}</span>${hints}</td>
@@ -200,17 +206,30 @@
     // Accounts the gateway has no usage reading for yet are asked once each, one after the other, so opening the
     // page does not make the gateway open several muse.ai pages at the same time.
     const quotaAsked = new Set();
+    const quotaRetried = new Set();
+    const QUOTA_RETRY_MS = 20000;
     async function fillMissingQuota(accounts) {
-        let found = false;
+        let changed = false;
+        const busy = [];
         for (const a of accounts) {
             if (a.quota || a.status !== 'active' || a.enabled === false || quotaAsked.has(a.id)) continue;
             quotaAsked.add(a.id);
             try {
                 const result = await call('/api/providers/muse/accounts/' + encodeURIComponent(a.id) + '/quota', {method: 'POST'});
-                if (result.ok && result.body.quota) found = true;
-            } catch (_) { /* the Usage button shows the reason */ }
+                if (result.ok && result.body.quota) { delete quotaErrors[a.id]; changed = true; }
+                else if (!result.ok) {
+                    quotaErrors[a.id] = String(fail(result)).slice(0, 120);
+                    if (result.body.code === 'account_busy' && !quotaRetried.has(a.id)) busy.push(a.id);
+                    changed = true;
+                }
+            } catch (error) { quotaErrors[a.id] = String(error.message).slice(0, 120); changed = true; }
         }
-        if (found) loadAccounts(true);
+        if (changed) loadAccounts(true);
+        // A tab that was serving a request (or warming up) is asked once more a little later.
+        for (const id of busy) {
+            quotaRetried.add(id);
+            setTimeout(() => { quotaAsked.delete(id); loadAccounts(true); }, QUOTA_RETRY_MS);
+        }
     }
 
     async function loadAccounts(keepMessage) {
@@ -240,7 +259,11 @@
         say('museAccountsStatus', t('muse.working'));
         try {
             const result = await call(request[0], request[1]);
-            if (!result.ok) { say('museAccountsStatus', t('muse.actionFailed {error}', {error: fail(result)}), 'error'); return; }
+            if (!result.ok) {
+                if (action === 'quota') { quotaErrors[id] = String(fail(result)).slice(0, 120); renderAccounts(state.accounts || []); }
+                say('museAccountsStatus', t('muse.actionFailed {error}', {error: fail(result)}), 'error');
+                return;
+            }
             if (action === 'renew' && result.body.ok === false) {
                 say('museAccountsStatus', t('muse.renewFailed {error}', {error: result.body.error || ''}), 'error');
             } else if (action === 'quota') {

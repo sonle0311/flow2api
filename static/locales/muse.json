@@ -1,6 +1,7 @@
 {
   "zh-CN": {
     "muse.title": "Muse",
+    "providers.label": "账号提供商",
     "muse.intro": "Muse 是 Flow 之外的第二个提供商，默认关闭，在此开启后才生效。请求 muse-chat、muse-image、muse-video 等模型时会转给驱动 muse.ai 的 muse2api 网关；其他模型仍完全由 Flow 处理，行为不变。muse.ai 账号在“Token 管理”页添加。",
     "muse.connectionTitle": "连接",
     "muse.enabled": "回答 muse-* 模型",
@@ -53,6 +54,7 @@
     "muse.blocked {kind} {time}": "{kind} 暂停至 {time}",
     "muse.quotaDone": "已更新额度。",
     "muse.quotaNone": "muse.ai 未显示该账号的额度数据。",
+    "muse.quotaUnread {error}": "未能读取：{error}",
     "muse.actionDelete": "删除",
     "muse.needsLogin": "会话已失效，请重新登录",
     "muse.working": "处理中…",
@@ -103,6 +105,7 @@
   },
   "en": {
     "muse.title": "Muse",
+    "providers.label": "Account providers",
     "muse.intro": "Muse is a second provider next to Flow. It is off until you turn it on here. Requests for models named muse-chat, muse-image and muse-video go to a muse2api gateway that drives muse.ai; every other model is answered by Flow exactly as before. Add muse.ai accounts under Tokens.",
     "muse.connectionTitle": "Connection",
     "muse.enabled": "Answer muse-* models",
@@ -155,6 +158,7 @@
     "muse.blocked {kind} {time}": "{kind} paused until {time}",
     "muse.quotaDone": "Usage updated.",
     "muse.quotaNone": "muse.ai showed no usage figures for this account.",
+    "muse.quotaUnread {error}": "Not read: {error}",
     "muse.actionDelete": "Delete",
     "muse.needsLogin": "Session ended: sign in again",
     "muse.working": "Working...",
@@ -205,6 +209,7 @@
   },
   "vi": {
     "muse.title": "Muse",
+    "providers.label": "Nhà cung cấp tài khoản",
     "muse.intro": "Muse là nhà cung cấp thứ hai bên cạnh Flow. Mặc định tắt, bật ở đây mới có hiệu lực. Yêu cầu gọi model muse-chat, muse-image, muse-video sẽ chuyển sang cổng muse2api điều khiển muse.ai; mọi model khác vẫn do Flow xử lý y như trước. Tài khoản muse.ai thêm ở trang Token.",
     "muse.connectionTitle": "Kết nối",
     "muse.enabled": "Trả lời các model muse-*",
@@ -257,6 +262,7 @@
     "muse.blocked {kind} {time}": "{kind} tạm dừng đến {time}",
     "muse.quotaDone": "Đã cập nhật hạn mức.",
     "muse.quotaNone": "muse.ai không hiện số liệu hạn mức của tài khoản này.",
+    "muse.quotaUnread {error}": "Chưa đọc được: {error}",
     "muse.actionDelete": "Xóa",
     "muse.needsLogin": "Phiên đã hết, hãy đăng nhập lại",
     "muse.working": "Đang xử lý...",

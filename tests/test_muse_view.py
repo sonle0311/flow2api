@@ -68,6 +68,8 @@ def muse_page(browser_page):
                 reply(route, {"success": True, "created": state.get("import_created", True), "missing_cookies": [], "account": {"id": "acc_9", "label": "added"}})
         else:
             listed = [dict(account) for account in ACCOUNTS]
+            if state.get("second_active"):
+                listed[1] = dict(listed[1], status="active", last_error=None, blocked={})
             if state.get("lazy") and not state.get("quota_read"):
                 listed[0]["quota"] = None
             reply(route, {"success": True, "accounts": listed})
@@ -77,7 +79,9 @@ def muse_page(browser_page):
         path = request.url.split("/api/providers/muse/accounts/")[1]
         body = json.loads(request.post_data) if request.post_data else None
         seen["accounts"].append((request.method, path, body))
-        if path.split("?")[0].endswith("/quota"):
+        if path.split("?")[0].endswith("/quota") and state.get("quota_error"):
+            reply(route, {"success": False, "message": state["quota_error"][1], "code": state["quota_error"][0]}, 504)
+        elif path.split("?")[0].endswith("/quota"):
             state["quota_read"] = True
             reply(route, {"success": True, "quota": None if state.get("no_quota") else {"plan": "Free plan", "used_percent": 12.0, "resets": "Dec 8", "extra_left": None}})
         elif path.endswith("/renew") and state.get("renew_fails"):
@@ -99,6 +103,8 @@ def muse_page(browser_page):
 
     page.route(re.compile(r"/api/providers/muse/key-from-file$"), key_from_file)
     open_page(page, base + "/manage")
+    playwright_api.expect(page.locator("#providerTabFlow")).to_have_attribute("aria-selected", "true")
+    page.locator("#providerTabMuse").click()
     playwright_api.expect(page.locator("#museAccountsSection")).to_be_visible()
     playwright_api.expect(page.locator("#museAccountsBody tr")).to_have_count(2)
     return page, seen, state
@@ -276,9 +282,18 @@ def test_accounts_show_status_expiry_quota_and_the_last_error(muse_page):
     first, second = rows.nth(0).inner_text(), rows.nth(1).inner_text()
     assert "me@example.test" in first and "active" in first
     assert "Free plan" in first and "12% of this week used" in first and "renews Dec 8" in first and "1B tokens left" in first
-    assert "video paused until" in first and "paused" not in second
     assert "invalid" in second and "session expired" in second
     assert "bg-red-50" in rows.nth(1).locator("span").first.get_attribute("class")
+
+
+def test_a_paused_kind_is_only_shown_while_another_account_is_not_paused(muse_page):
+    page, _, state = muse_page
+    rows = page.locator("#museAccountsBody tr")
+    assert "paused" not in rows.nth(0).inner_text() + rows.nth(1).inner_text(), "the only usable account is paused, so the gateway tries it anyway"
+    state["second_active"] = True
+    page.locator("#museRefresh").click()
+    playwright_api.expect(rows.nth(0)).to_contain_text("video paused until")
+    assert "paused" not in rows.nth(1).inner_text()
 
 
 def test_the_add_account_form_is_open_and_explains_what_to_paste(muse_page):
@@ -443,3 +458,73 @@ def test_every_label_is_translated(muse_page, language):
         assert not re.search(r"\bmuse\.(?!ai\b)[a-zA-Z]", visible)
         assert not re.search(r"\{\w+\}", visible)
         assert "Answer muse-*" not in visible and "Sign in with Chrome" not in visible and "Connection check" not in visible
+
+
+def test_the_accounts_page_has_one_tab_per_provider_and_starts_on_flow(browser_page):
+    page, base = browser_page
+    open_page(page, base + "/manage")
+    tabs = page.locator('#providerTabs [role="tab"]')
+    assert tabs.all_inner_texts()[0].startswith("Flow") and tabs.all_inner_texts()[1].startswith("Muse")
+    assert page.locator("#providerTabs").get_attribute("role") == "tablist"
+    playwright_api.expect(page.locator("#providerPanelFlow")).to_be_visible()
+    playwright_api.expect(page.locator("#providerPanelMuse")).to_be_hidden()
+    playwright_api.expect(page.locator("#tokenTableBody")).to_be_visible()
+    playwright_api.expect(page.locator("#museAccountsSection")).to_be_hidden()
+    assert page.locator("#panelTokens #providerPanelFlow #tokenTableBody").count() == 1
+    assert page.locator("#panelTokens #providerPanelMuse #museAccountsSection").count() == 1
+
+
+def test_choosing_a_tab_swaps_the_panel_and_the_choice_survives_other_pages(muse_page):
+    page, _, _ = muse_page
+    playwright_api.expect(page.locator("#providerTabMuse")).to_have_attribute("aria-selected", "true")
+    playwright_api.expect(page.locator("#providerPanelFlow")).to_be_hidden()
+    page.locator("#tabSettings").click()
+    playwright_api.expect(page.locator("#panelTokens")).to_be_hidden()
+    page.locator("#tabTokens").click()
+    playwright_api.expect(page.locator("#museAccountsSection")).to_be_visible()
+    page.locator("#providerTabFlow").click()
+    playwright_api.expect(page.locator("#providerPanelFlow")).to_be_visible()
+    playwright_api.expect(page.locator("#providerPanelMuse")).to_be_hidden()
+
+
+def test_the_tabs_work_from_the_keyboard(browser_page):
+    page, base = browser_page
+    open_page(page, base + "/manage")
+    page.locator("#providerTabFlow").focus()
+    page.keyboard.press("ArrowRight")
+    playwright_api.expect(page.locator("#providerTabMuse")).to_be_focused()
+    playwright_api.expect(page.locator("#providerTabMuse")).to_have_attribute("aria-selected", "true")
+    assert page.locator("#providerTabFlow").get_attribute("tabindex") == "-1"
+    page.keyboard.press("Home")
+    playwright_api.expect(page.locator("#providerTabFlow")).to_have_attribute("aria-selected", "true")
+    page.keyboard.press("End")
+    playwright_api.expect(page.locator("#providerTabMuse")).to_have_attribute("aria-selected", "true")
+
+
+def test_the_muse_tab_shows_how_many_accounts_are_ready_and_a_hash_opens_it(muse_page):
+    page, base = muse_page[0], None
+    playwright_api.expect(page.locator("#providerCountMuse")).to_have_text("1/2")
+    page.locator("#providerTabFlow").click()
+    page.evaluate("location.hash = 'muse'")
+    playwright_api.expect(page.locator("#providerTabMuse")).to_have_attribute("aria-selected", "true")
+    playwright_api.expect(page.locator("#museAccountsSection")).to_be_visible()
+
+
+def test_the_tab_bar_is_translated(browser_page):
+    page, base = browser_page
+    open_page(page, base + "/manage")
+    page.locator("[data-language-select]").select_option("vi")
+    assert page.locator("#providerTabs").get_attribute("aria-label") == "Nhà cung cấp tài khoản"
+
+
+def test_when_the_usage_cannot_be_read_the_cell_says_why_and_the_button_can_try_again(muse_page):
+    page, seen, state = muse_page
+    state["lazy"] = True
+    state["quota_error"] = ("upstream_timeout", "muse.ai page did not become ready")
+    page.locator("#museRefresh").click()
+    cell = page.locator("#museAccountsBody tr").nth(0).locator("td").nth(3)
+    playwright_api.expect(cell).to_contain_text("Not read: muse.ai page did not become ready")
+    assert len([call for call in seen["accounts"] if "quota" in call[1]]) == 1, "asked once, not in a loop"
+    del state["quota_error"]
+    page.locator('#museAccountsBody tr').nth(0).locator('button[data-muse-action="quota"]').click()
+    playwright_api.expect(cell).to_contain_text("Free plan")

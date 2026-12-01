@@ -13,6 +13,7 @@
     <script src="/static/operations.js" defer></script>
     <script src="/static/skills.js" defer></script>
     <script src="/static/muse.js" defer></script>
+    <script src="/static/provider-tabs.js" defer></script>
     <link rel="stylesheet" href="/static/instrument-utilities.css">
     <link rel="stylesheet" href="/static/client-keys.css">
     <style>
@@ -88,6 +89,11 @@
 
         <!-- Token 管理面板 -->
         <div id="panelTokens">
+            <div id="providerTabs" class="provider-tabs" role="tablist" aria-label="Account providers">
+                <button type="button" role="tab" id="providerTabFlow" data-provider-tab="flow" aria-controls="providerPanelFlow" aria-selected="true"><span>Flow</span><span class="provider-count" id="providerCountFlow"></span></button>
+                <button type="button" role="tab" id="providerTabMuse" data-provider-tab="muse" aria-controls="providerPanelMuse" aria-selected="false" tabindex="-1"><span>Muse</span><span class="provider-count" id="providerCountMuse"></span></button>
+            </div>
+            <div id="providerPanelFlow" role="tabpanel" aria-labelledby="providerTabFlow" data-provider-panel="flow">
             <!-- 统计卡片 -->
             <div class="instrument-stats">
                 <div class="rounded-lg border border-border bg-background p-4">
@@ -193,6 +199,9 @@
                     </table>
                 </div>
             </div>
+            </div>
+
+            <div id="providerPanelMuse" role="tabpanel" aria-labelledby="providerTabMuse" data-provider-panel="muse" hidden>
 
             <!-- Muse 账号 -->
             <section id="museAccountsSection" class="muse-accounts space-y-4" aria-labelledby="museAccountsHeading">
@@ -240,6 +249,7 @@
                 </div>
                 <p id="museAccountsStatus" class="min-h-6 text-sm text-muted-foreground" role="status" aria-live="polite"></p>
             </section>
+            </div>
         </div>
 
         <!-- 系统配置面板 -->
@@ -1926,8 +1936,10 @@
 
         (()=>{refreshTokens();loadATAutoRefreshConfig();if(window.MuseView)MuseView.open(apiRequest)})();
         function selectPanelFromLocation() {
-            const panel = window.location.hash.slice(1);
+            const hash = window.location.hash.slice(1);
+            const panel = hash === 'muse' ? 'tokens' : hash;   // #muse opens the Muse tab of the accounts page
             if (!['tokens', 'settings', 'logs', 'integration', 'skills'].includes(panel)) return;
+            if (hash === 'muse' && window.ProviderTabs) ProviderTabs.show('muse');
             const target = document.getElementById('panel' + panel[0].toUpperCase() + panel.slice(1));
             if (target.classList.contains('hidden')) switchTab(panel);
         }
