@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/fastapi-0.119.0-green.svg)](https://fastapi.tiangolo.com/)
 [![Docker](https://img.shields.io/badge/docker-supported-blue.svg)](https://www.docker.com/)
 
-**一个功能完整的 OpenAI 兼容 API 服务，为 Flow 提供统一的接口**
+**Dịch vụ API tương thích OpenAI đầy đủ chức năng, cung cấp giao diện thống nhất cho Flow**
 
 </div>
 
@@ -42,247 +42,241 @@ Dự án gốc vẫn được phát triển riêng. Bản này không tự độ
   </a>
 </td>
 <td valign="middle">
-  感谢 <strong>useapi.net</strong> 赞助了本项目！<strong>一个订阅，全部 API</strong>：useapi.net 为你自己的 Google 账号提供托管 API：<strong>Google Flow</strong>（Veo 3.1、带原生音频的 <strong>Omni 1.2 Flash</strong>，3 到 15 秒，可带音色延长；Nano Banana Pro）、<strong>Google Vids</strong>（Omni 1.2 Flash 15 秒视频，一张照片生成 30 秒会说话的数字人视频，文字转语音，<strong>无需验证码</strong>，额度与 Flow 分开，同一账号同时使用 Flow 和 Vids，Omni 产能约翻倍）、<strong>Google Flow Music</strong>（Lyria 3.5 整首歌曲）和 <strong>Gemini Notebook</strong>（NotebookLM），还有 <strong>Meta Muse</strong>（muse.ai，免费账号可用）。无需自己部署。同一订阅还包含 Dreamina、可灵 Kling、PixVerse、海螺 MiniMax、Mureka、Runway 等 API，每月固定 $15。<a href="https://useapi.net/docs/articles/gemini-omni-1-2-flash-api-zh?utm_source=flow2api&utm_medium=referral&utm_campaign=flow2api-sponsor">Omni 1.2 中文教程</a> · <a href="https://useapi.net/docs/articles/google-flow-api-zh?utm_source=flow2api&utm_medium=referral&utm_campaign=flow2api-sponsor">Flow 中文教程</a> · <a href="https://useapi.net/docs/articles/google-vids-api-zh?utm_source=flow2api&utm_medium=referral&utm_campaign=flow2api-sponsor">Vids 中文教程</a> · <a href="https://buy.stripe.com/8x2aEX4Bd8Vh9PMg4qeUU03?client_reference_id=flow2api">订阅</a><br><br>
+  Cảm ơn <strong>useapi.net</strong> đã tài trợ cho dự án! <strong>Một gói đăng ký, mọi API</strong>: useapi.net cung cấp API được lưu trữ sẵn cho chính tài khoản Google của bạn: <strong>Google Flow</strong> (Veo 3.1, <strong>Omni 1.2 Flash</strong> có âm thanh gốc, 3 đến 15 giây, có nối dài kèm giọng nói; Nano Banana Pro), <strong>Google Vids</strong> (video Omni 1.2 Flash 15 giây, video người số hoá biết nói 30 giây tạo từ một tấm ảnh, chuyển văn bản thành giọng nói, <strong>không cần captcha</strong>, hạn mức tách riêng với Flow, dùng cả Flow và Vids trên cùng một tài khoản thì công suất Omni tăng gấp đôi), <strong>Google Flow Music</strong> (bài hát hoàn chỉnh với Lyria 3.5) và <strong>Gemini Notebook</strong> (NotebookLM), cùng <strong>Meta Muse</strong> (muse.ai, dùng được với tài khoản miễn phí). Không cần tự triển khai. Cùng gói đăng ký còn có các API Dreamina, Kling, PixVerse, MiniMax Hailuo, Mureka, Runway, v.v., giá cố định $15 mỗi tháng. <a href="https://useapi.net/docs/articles/gemini-omni-1-2-flash-api-zh?utm_source=flow2api&utm_medium=referral&utm_campaign=flow2api-sponsor">Hướng dẫn Omni 1.2 (tiếng Trung)</a> · <a href="https://useapi.net/docs/articles/google-flow-api-zh?utm_source=flow2api&utm_medium=referral&utm_campaign=flow2api-sponsor">Hướng dẫn Flow (tiếng Trung)</a> · <a href="https://useapi.net/docs/articles/google-vids-api-zh?utm_source=flow2api&utm_medium=referral&utm_campaign=flow2api-sponsor">Hướng dẫn Vids (tiếng Trung)</a> · <a href="https://buy.stripe.com/8x2aEX4Bd8Vh9PMg4qeUU03?client_reference_id=flow2api">Đăng ký</a><br><br>
   Thanks to <strong>useapi.net</strong> for sponsoring this project! <strong>One subscription, every API</strong>: useapi.net runs hosted APIs on your own Google account: <strong>Google Flow</strong> (Veo 3.1, audio-native <strong>Omni 1.2 Flash</strong> at 3 to 15 seconds with extend and voices, Nano Banana Pro), <strong>Google Vids</strong> (Omni 1.2 Flash 15-second videos, 30-second talking avatar videos from a photo, text to speech, <strong>no captcha</strong>, an allowance separate from Flow, so using both on one account roughly doubles your Omni capacity), <strong>Google Flow Music</strong> (full songs with Lyria 3.5), <strong>Gemini Notebook</strong> (NotebookLM) and <strong>Meta Muse</strong> (muse.ai, free plan included). Nothing to self-host. The same flat $15/month also covers Dreamina, Kling, PixVerse, MiniMax, Mureka, Runway and more. <a href="https://useapi.net/docs/articles/gemini-omni-1-2-flash-api?utm_source=flow2api&utm_medium=referral&utm_campaign=flow2api-sponsor">Omni 1.2 guide</a> · <a href="https://useapi.net/docs/api-google-flow-v1?utm_source=flow2api&utm_medium=referral&utm_campaign=flow2api-sponsor">Flow docs</a> · <a href="https://useapi.net/docs/api-google-vids-v1?utm_source=flow2api&utm_medium=referral&utm_campaign=flow2api-sponsor">Vids docs</a> · <a href="https://buy.stripe.com/8x2aEX4Bd8Vh9PMg4qeUU03?client_reference_id=flow2api">Subscribe</a>
 </td>
 </tr>
 </table>
 
-## ✨ 核心特性
+## ✨ Tính năng chính
 
-- 🎨 **文生图** / **图生图**
-- 🎬 **文生视频** / **图生视频**
-- 🎞️ **首尾帧视频**
-- 🔄 **Cookie 自动刷新** - 定时刷新完整 Google/Flow Cookie 并验证登录态，支持 browser/personal 浏览器兜底；登录失效后需重新同步 Cookie
-- 🌐 **独立浏览器登录** - 尚未添加账号时，点击列表顶部「通过浏览器添加账号」，只需输入邮箱即可创建等待登录的账号并打开浏览器，无需先导入 Cookie；验证成功前账号保持停用。已有账号可在账号行点击「登录浏览器」，再选择「打开浏览器登录」。系统使用普通 Chrome（或 Edge）在运行 Flow2API 的机器上打开独立账号窗口，邮箱已预先填好（该账号的会话仍有效时直接进入 Flow）；输入密码和验证期间不由 Playwright/CDP 连接控制，浏览器只在本机回环地址上开启 DevTools 端口，供系统以普通 HTTP 观察是否已有标签页进入 Flow。用户完成 Google/Flow 登录、标签页到达 Flow 后，系统才连接一次读取账号身份、Flow 会话和 Cookie，随后自动关闭窗口并同步（约 3 秒），仅在此次交互登录成功时恢复账号；自行关闭窗口则回退为关闭后在后台验证。设置 `FLOW2API_MANUAL_LOGIN_AUTODETECT=0` 可关闭 DevTools 端口，恢复为只在关闭窗口后同步。每个账号使用独立的持久化 profile，重启后可继续使用，与验证码服务配置无关。后台同步遵循全局会话自动检查、账号自动刷新开关及账号刷新周期；「停止浏览器同步」关闭窗口并保留 profile。Google 撤销会话或要求验证时，仍需再次手动登录。远程服务器需要可操作的桌面环境；Docker 可使用已有的有头/虚拟显示部署方式。
-- 📊 **余额显示** - 实时查询和显示 VideoFX Credits
-- 🚀 **负载均衡** - 多 Token 轮询和并发控制
-- 🌐 **代理支持** - 支持 HTTP/SOCKS5 代理
-- 📱 **Web 管理界面** - 直观的 Token 和配置管理
-- 🎨 **图片生成连续对话**
-- 🧩 **Gemini 官方请求体兼容** - 支持 `generateContent` / `streamGenerateContent`、`systemInstruction`、`contents.parts.text/inlineData/fileData`
-- ✅ **Gemini 官方格式已实测出图** - 已使用真实 Token 验证 `/models/{model}:generateContent` 可正常返回官方 `candidates[].content.parts[].inlineData`
+- 🎨 **Tạo ảnh từ văn bản** / **tạo ảnh từ ảnh**
+- 🎬 **Tạo video từ văn bản** / **tạo video từ ảnh**
+- 🎞️ **Video theo khung đầu và khung cuối**
+- 🔄 **Tự động làm mới Cookie** - Định kỳ làm mới toàn bộ Cookie Google/Flow và kiểm tra phiên đăng nhập, có trình duyệt browser/personal làm phương án dự phòng; khi phiên đăng nhập hết hiệu lực thì phải đồng bộ lại Cookie
+- 🌐 **Đăng nhập bằng trình duyệt riêng** - Khi chưa có tài khoản nào, bấm "Thêm tài khoản bằng trình duyệt" ở đầu danh sách, chỉ cần nhập email là tạo được một tài khoản chờ đăng nhập và mở trình duyệt, không cần nhập Cookie trước; tài khoản vẫn bị tắt cho đến khi xác thực thành công. Với tài khoản đã có, bấm "Trình duyệt" trên dòng tài khoản rồi chọn "Mở trình duyệt đăng nhập". Hệ thống dùng Chrome (hoặc Edge) thông thường trên máy đang chạy Flow2API để mở một cửa sổ riêng cho tài khoản, email đã được điền sẵn (nếu phiên của tài khoản còn hiệu lực thì vào thẳng Flow); trong lúc nhập mật khẩu và xác minh, Playwright/CDP không điều khiển trình duyệt, trình duyệt chỉ mở cổng DevTools trên địa chỉ loopback của máy, để hệ thống dùng HTTP thông thường quan sát xem đã có thẻ nào vào Flow chưa. Khi người dùng đăng nhập xong Google/Flow và thẻ đã tới Flow, hệ thống mới kết nối một lần để đọc danh tính tài khoản, phiên Flow và Cookie, sau đó tự đóng cửa sổ và đồng bộ (khoảng 3 giây), chỉ khôi phục tài khoản khi lần đăng nhập tương tác này thành công; nếu bạn tự đóng cửa sổ thì chuyển sang kiểm tra ngầm sau khi đóng. Đặt `FLOW2API_MANUAL_LOGIN_AUTODETECT=0` để tắt cổng DevTools, quay lại cách chỉ đồng bộ sau khi đóng cửa sổ. Mỗi tài khoản dùng một profile lưu lâu dài riêng nên khởi động lại vẫn dùng tiếp được, không phụ thuộc cấu hình dịch vụ captcha. Việc đồng bộ ngầm tuân theo công tắc tự kiểm tra phiên toàn cục, công tắc tự làm mới tài khoản và chu kỳ làm mới của tài khoản; "Dừng đồng bộ trình duyệt" sẽ đóng cửa sổ và giữ lại profile. Khi Google thu hồi phiên hoặc yêu cầu xác minh, vẫn phải đăng nhập tay lại. Máy chủ từ xa cần có môi trường màn hình thao tác được; Docker có thể dùng các cách triển khai có giao diện/màn hình ảo sẵn có.
+- 📊 **Hiển thị số dư** - Truy vấn và hiển thị VideoFX Credits theo thời gian thực
+- 🚀 **Cân bằng tải** - Xoay vòng nhiều Token và kiểm soát số yêu cầu đồng thời
+- 🌐 **Hỗ trợ proxy** - Hỗ trợ proxy HTTP/SOCKS5
+- 📱 **Giao diện quản trị Web** - Quản lý Token và cấu hình trực quan
+- 🎨 **Hội thoại liên tục khi tạo ảnh**
+- 🧩 **Tương thích body yêu cầu chính thức của Gemini** - Hỗ trợ `generateContent` / `streamGenerateContent`, `systemInstruction`, `contents.parts.text/inlineData/fileData`
+- ✅ **Định dạng chính thức của Gemini đã được thử ra ảnh thật** - Đã dùng Token thật để xác minh `/models/{model}:generateContent` trả về đúng `candidates[].content.parts[].inlineData` chính thức
 
-手动浏览器登录完成后，请关闭该账号专用 profile 的全部浏览器窗口，系统才会开始验证和同步。此登录方式仅支持不含用户名和密码的代理；带认证的代理会返回明确提示。
+Sau khi đăng nhập bằng trình duyệt thủ công xong, hãy đóng tất cả cửa sổ trình duyệt của profile riêng của tài khoản đó, hệ thống mới bắt đầu xác thực và đồng bộ. Cách đăng nhập này chỉ hỗ trợ proxy không có tên người dùng và mật khẩu; proxy có xác thực sẽ trả về thông báo rõ ràng.
 
-## 🚀 快速开始
+## 🚀 Bắt đầu nhanh
 
-### 前置要求
+### Yêu cầu trước
 
-- Docker 和 Docker Compose（推荐）
-- 或 Python 3.8+
+- Docker và Docker Compose (khuyến nghị)
+- Hoặc Python 3.8+
 
-- 由于 Flow 增加了额外的验证码，你可以自行选择使用浏览器打码或第三方打码：
-  - 注册 [YesCaptcha](https://yescaptcha.com/i/13Xd8K) 并获取 API Key，填入系统配置页面的 `YesCaptcha API 密钥`。
-  - 注册 [CapSolver](https://dashboard.capsolver.com/passport/register?inviteCode=z95yVf1HvixI) 并获取 API Key，填入系统配置页面的 `CapSolver API 密钥`。
-  - 注册 [Captcha.run](https://captcha.run/sso?inviter=36179602-dbd1-4227-8ec8-98f8c0170c59) 并获取 API Key，填入系统配置页面的 `Captcha.run API 密钥`。
-  - 注册 [2Captcha](https://2captcha.com/auth/register/?from=24953866) 并获取 API Key，填入系统配置页面的 `2Captcha API 密钥`。
-- YesCaptcha 支持在管理页切换 `type`：`RecaptchaV3TaskProxyless`、`RecaptchaV3TaskProxylessM1`、`RecaptchaV3TaskProxylessM1S7`、`RecaptchaV3TaskProxylessM1S9`；当前默认推荐 `M1S9`，S7/S9 会强制提交 `minScore` 0.7/0.9。
-- 默认 `docker-compose.yml` 建议搭配第三方打码（yescaptcha/captcharun/twocaptcha/capmonster/ezcaptcha/capsolver）。
-如需 Docker 内有头打码（browser/personal），请使用下方 `docker-compose.headed.yml`。
+- Vì Flow đã thêm captcha bổ sung, bạn có thể tự chọn giải captcha bằng trình duyệt hoặc dùng dịch vụ giải captcha bên thứ ba:
+  - Đăng ký [YesCaptcha](https://yescaptcha.com/i/13Xd8K), lấy API Key rồi điền vào ô `YesCaptcha API 密钥` (khoá API YesCaptcha) trong trang cấu hình hệ thống.
+  - Đăng ký [CapSolver](https://dashboard.capsolver.com/passport/register?inviteCode=z95yVf1HvixI), lấy API Key rồi điền vào ô `CapSolver API 密钥` (khoá API CapSolver) trong trang cấu hình hệ thống.
+  - Đăng ký [Captcha.run](https://captcha.run/sso?inviter=36179602-dbd1-4227-8ec8-98f8c0170c59), lấy API Key rồi điền vào ô `Captcha.run API 密钥` (khoá API Captcha.run) trong trang cấu hình hệ thống.
+  - Đăng ký [2Captcha](https://2captcha.com/auth/register/?from=24953866), lấy API Key rồi điền vào ô `2Captcha API 密钥` (khoá API 2Captcha) trong trang cấu hình hệ thống.
+- YesCaptcha cho phép đổi `type` ở trang quản trị: `RecaptchaV3TaskProxyless`, `RecaptchaV3TaskProxylessM1`, `RecaptchaV3TaskProxylessM1S7`, `RecaptchaV3TaskProxylessM1S9`; hiện mặc định khuyến nghị `M1S9`, S7/S9 sẽ buộc gửi `minScore` 0.7/0.9.
+- `docker-compose.yml` mặc định nên đi kèm dịch vụ giải captcha bên thứ ba (yescaptcha/captcharun/twocaptcha/capmonster/ezcaptcha/capsolver).
+Nếu cần giải captcha có giao diện (browser/personal) trong Docker, hãy dùng `docker-compose.headed.yml` bên dưới.
 
-- 自动推送新版 Flow 登录态的浏览器扩展：[Flow2API-Token-Updater](https://github.com/TheSmallHanCat/Flow2API-Token-Updater)。
+- Tiện ích trình duyệt tự đẩy phiên đăng nhập Flow mới: [Flow2API-Token-Updater](https://github.com/TheSmallHanCat/Flow2API-Token-Updater).
 
-### 方式一：Docker 部署（推荐）
+### Cách 1: Triển khai bằng Docker (khuyến nghị)
 
-#### 标准模式（不使用代理）
+#### Chế độ tiêu chuẩn (không dùng proxy)
 
 ```bash
-# 克隆项目
+# Sao chép dự án
 git clone https://github.com/sonle0311/flow2api.git
 cd flow2api
 
-# 启动服务
+# Khởi động dịch vụ
 docker-compose up -d
 
-# 查看日志
+# Xem log
 docker-compose logs -f
 ```
 
-> 说明：Compose 已默认挂载 `./tmp:/app/tmp`。如果把缓存超时设为 `0`，语义是“不自动过期删除”；若希望容器重建后仍保留缓存文件，也需要保留这个 `tmp` 挂载。
+> Lưu ý: Compose đã gắn sẵn `./tmp:/app/tmp`. Nếu đặt thời gian chờ của bộ nhớ đệm là `0`, nghĩa là "không tự hết hạn và xoá"; nếu muốn giữ lại các tệp bộ nhớ đệm sau khi tạo lại container thì cũng cần giữ điểm gắn `tmp` này.
 
-#### WARP 模式（使用代理）
+#### Chế độ WARP (dùng proxy)
 
 ```bash
-# 使用 WARP 代理启动
+# Khởi động bằng proxy WARP
 docker-compose -f docker-compose.proxy.yml up -d
 
-# 查看日志
+# Xem log
 docker-compose -f docker-compose.proxy.yml logs -f
 ```
 
-#### Linux VPS：普通 Chrome 登录和 noVNC 桌面
+#### Linux VPS: đăng nhập Chrome thông thường và màn hình noVNC
 
-已提供独立的 `Dockerfile.vps` 与 `docker-compose.vps.yml`，使用非 root Chrome、Xvfb 和经管理会话验证的 noVNC。首次运行 `bash docker/setup-vps.sh` 自动生成初始凭据并构建本地代码。默认只监听 VPS 本机 `127.0.0.1:8000`，通过 SSH tunnel 访问，无需公开 VNC 端口。仅支持 Linux amd64/x86_64。
+Đã có sẵn `Dockerfile.vps` và `docker-compose.vps.yml` riêng, dùng Chrome không chạy bằng root, Xvfb và noVNC được xác thực qua phiên quản trị. Lần đầu chạy `bash docker/setup-vps.sh` để tự tạo thông tin đăng nhập ban đầu và dựng bản từ mã nguồn cục bộ. Mặc định chỉ lắng nghe `127.0.0.1:8000` trên chính VPS, truy cập qua SSH tunnel, không cần mở công khai cổng VNC. Chỉ hỗ trợ Linux amd64/x86_64.
 
-详细越南语部署、首次登录、更新和备份步骤：[VPS 部署指南](docs/DEPLOY_VPS_VI.md)。Chrome 窗口在 VPS 上打开；通过「打开 VPS 桌面」登录 Google/Flow，关闭该 profile 窗口后同步 Cookie。关闭 noVNC 标签页不会关闭 Chrome。
+Hướng dẫn chi tiết bằng tiếng Việt về triển khai, đăng nhập lần đầu, cập nhật và sao lưu: [Hướng dẫn triển khai VPS](docs/DEPLOY_VPS_VI.md). Cửa sổ Chrome được mở trên VPS; đăng nhập Google/Flow qua "Mở màn hình VPS", đóng cửa sổ profile đó rồi Cookie sẽ được đồng bộ. Đóng thẻ noVNC không làm đóng Chrome.
 
-#### Docker 有头打码模式（browser / personal）
+#### Chế độ Docker giải captcha có giao diện (browser / personal)
 
-> 适用于你有虚拟化桌面需求、希望在容器里启用有头浏览器打码的场景。  
-> 该模式默认启动 `Xvfb + Fluxbox` 实现容器内部可视化，并设置 `ALLOW_DOCKER_HEADED_CAPTCHA=true`。  
-> 仅开放应用端口，不提供任何远程桌面连接端口。
-> `personal` 内置浏览器现在默认按有头模式启动；如需临时切回无头，可额外设置环境变量 `PERSONAL_BROWSER_HEADLESS=true`。
+> Dùng khi bạn cần màn hình ảo và muốn bật trình duyệt có giao diện để giải captcha ngay trong container.  
+> Chế độ này mặc định khởi động `Xvfb + Fluxbox` để hiển thị bên trong container, và đặt `ALLOW_DOCKER_HEADED_CAPTCHA=true`.  
+> Chỉ mở cổng ứng dụng, không cung cấp bất kỳ cổng kết nối màn hình từ xa nào.
+> Trình duyệt tích hợp `personal` hiện mặc định khởi động ở chế độ có giao diện; nếu cần tạm chuyển về không giao diện, đặt thêm biến môi trường `PERSONAL_BROWSER_HEADLESS=true`.
 
 ```bash
-# 启动有头模式（首次建议带 --build）
+# Khởi động chế độ có giao diện (lần đầu nên thêm --build)
 docker compose -f docker-compose.headed.yml up -d --build
 
-# 查看日志
+# Xem log
 docker compose -f docker-compose.headed.yml logs -f
 ```
 
-- API 端口：`8000`
-- 进入管理后台后，将验证码方式设为 `browser` 或 `personal`
+- Cổng API: `8000`
+- Sau khi vào trang quản trị, đặt phương thức captcha thành `browser` hoặc `personal`
 
-### 方式二：本地部署
+### Cách 2: Triển khai cục bộ
 
 ```bash
-# 克隆项目
+# Sao chép dự án
 git clone https://github.com/sonle0311/flow2api.git
 cd flow2api
 
-# 创建虚拟环境
+# Tạo môi trường ảo
 python -m venv venv
 
-# 激活虚拟环境
+# Kích hoạt môi trường ảo
 # Windows
 venv\Scripts\activate
 # Linux/Mac
 source venv/bin/activate
 
-# 安装依赖
+# Cài đặt thư viện
 pip install -r requirements.txt
 
-# 启动服务
+# Khởi động dịch vụ
 python main.py
 ```
 
-### 首次访问
+### Truy cập lần đầu
 
-服务启动后,访问管理后台: **http://localhost:8000**,首次登录后请立即修改密码!
+Sau khi dịch vụ khởi động, truy cập trang quản trị: **http://localhost:8000**, và hãy đổi mật khẩu ngay sau lần đăng nhập đầu tiên!
 
-- **用户名**: `admin`
-- **密码**: `admin`
+- **Tên người dùng**: `admin`
+- **Mật khẩu**: `admin`
 
-## 📈 监控接口
+## 📈 Giám sát
 
-- `GET /health`：公开健康检查，返回服务是否存活、活跃 Token 数、即将过期 Token 数、已过期 Token 数、429 禁用数等摘要
-- `GET /metrics`：Prometheus 指标接口
-- `GET /api/tokens`：管理接口，返回 `at_expires`、`at_expired`、`at_expiring_within_1h`、`ban_reason`、`consecutive_error_count` 等 Token 状态
+- `GET /health`: kiểm tra sức khoẻ công khai, trả về bản tóm tắt gồm dịch vụ còn sống hay không, số Token đang hoạt động, số Token sắp hết hạn, số Token đã hết hạn, số tài khoản bị tắt do 429, v.v.
+- `GET /metrics`: endpoint chỉ số Prometheus
+- `GET /api/tokens`: API quản trị, trả về trạng thái Token như `at_expires`, `at_expired`, `at_expiring_within_1h`, `ban_reason`, `consecutive_error_count`
 
-账号被“连续错误”规则自动停用（连续错误达到管理设置里的阈值，默认 3 次）后不再永久关闭：`ban_reason` 记为 `consecutive_errors`，休息 30 分钟（环境变量 `FLOW2API_ERROR_BAN_REST_MINUTES`，0 表示不自动恢复）后，服务会先校验其登录态再自动启用，并清零错误计数；再次连续出错会再次休息。手动停用的账号不会被自动启用，429 停用仍休息 12 小时。到 Flow 的连接被重置或超时（libcurl 错误）、风控（`UNUSUAL_ACTIVITY`）、验证码问题都不计入连续错误；风控还会让该账号冷却 5 分钟起（连续触发则加倍，最长 1 小时）。
+Tài khoản bị quy tắc "lỗi liên tiếp" tự động tắt (số lỗi liên tiếp đạt ngưỡng trong cài đặt quản trị, mặc định 3 lần) sẽ không còn bị khoá vĩnh viễn: `ban_reason` được ghi là `consecutive_errors`, tài khoản nghỉ 30 phút (biến môi trường `FLOW2API_ERROR_BAN_REST_MINUTES`, đặt 0 là không tự khôi phục), sau đó dịch vụ kiểm tra lại phiên đăng nhập rồi tự bật lại và xoá bộ đếm lỗi; nếu lại lỗi liên tiếp thì tiếp tục nghỉ. Tài khoản do bạn tắt thủ công sẽ không bao giờ tự bật lại, còn tài khoản bị tắt do 429 vẫn nghỉ 12 giờ. Kết nối tới Flow bị đặt lại hoặc quá thời gian (lỗi libcurl), kiểm soát rủi ro (`UNUSUAL_ACTIVITY`) và sự cố captcha đều không tính vào lỗi liên tiếp; kiểm soát rủi ro còn khiến tài khoản đó nghỉ ít nhất 5 phút (kích hoạt liên tiếp thì nhân đôi, tối đa 1 giờ).
 
-Prometheus 可直接抓 `/metrics`。如果部署到 Kubernetes，建议只在集群内抓取，并在 Ingress/Gateway 层单独限制 `/metrics` 的外部访问。
+Prometheus có thể lấy `/metrics` trực tiếp. Nếu triển khai lên Kubernetes, nên chỉ lấy chỉ số bên trong cụm và giới hạn riêng quyền truy cập `/metrics` từ bên ngoài ở lớp Ingress/Gateway.
 
-### 输入图片上传缓存
+### Bộ nhớ đệm ảnh đầu vào đã tải lên
 
-参考图、首帧/尾帧、Veo/Omni 参考图在生成前都要上传到 Flow（每张约 16 秒：账号浏览器的 reCAPTCHA 加上传输）。同一账号、同一项目内内容相同（SHA-256）的图片只上传一次，之后复用 Flow 返回的 media id；每个账号有 4 个项目轮换，所以新图片在每个账号最多未命中 4 次。仅保存哈希和 media id，不保存图片。Flow 拒绝缓存的 media id（`code=[5]`）时会删除该条并重新上传一次。请求日志的 `performance.upload_cache` 显示命中数、未命中数和 `stale_evicted`。设置 `FLOW2API_UPLOAD_CACHE_HOURS=0` 可关闭，默认保留 24 小时。
+Ảnh tham chiếu, khung đầu/khung cuối, ảnh tham chiếu của Veo/Omni đều phải được tải lên Flow trước khi tạo (khoảng 16 giây mỗi ảnh: reCAPTCHA của trình duyệt tài khoản cộng với thời gian truyền). Ảnh có cùng nội dung (SHA-256) trong cùng một tài khoản và cùng một dự án chỉ được tải lên một lần, những lần sau dùng lại media id mà Flow trả về; mỗi tài khoản xoay vòng 4 dự án, nên ảnh mới có thể trượt bộ nhớ đệm tối đa 4 lần cho mỗi tài khoản. Chỉ lưu hàm băm và media id, không lưu ảnh. Khi Flow từ chối media id đã lưu (`code=[5]`), mục đó bị xoá và ảnh được tải lên lại một lần. Trường `performance.upload_cache` trong nhật ký yêu cầu hiển thị số lần trúng, số lần trượt và `stale_evicted`. Đặt `FLOW2API_UPLOAD_CACHE_HOURS=0` để tắt, mặc định lưu 24 giờ.
 
-### 请求日志
+### Nhật ký yêu cầu
 
-管理控制台的“日志”页提供：时间范围内的汇总（请求数、成功率、耗时中位数和 P95、输入图缓存命中率、请求趋势，以及按账号、模型、客户端密钥的分布）、服务端筛选（状态、账号、模型、客户端密钥、文本搜索，搜索范围含提示词和错误信息）、分页，以及单条请求的耗时分解（选择账号、上传输入图、Flow 生成、放大等各步骤）。每条日志记录模型、提示词摘录、发起请求的客户端密钥和任务 ID（`/v1/jobs`）。接口：`GET /api/logs`（筛选、分页，总数在响应头 `X-Total-Count`）、`GET /api/logs/summary`、`GET /api/logs/{id}`（含 `timings`）。
+Trang "Nhật ký" của bảng điều khiển quản trị cung cấp: tổng hợp theo khoảng thời gian (số yêu cầu, tỷ lệ thành công, thời gian xử lý trung vị và P95, tỷ lệ trúng bộ nhớ đệm ảnh đầu vào, xu hướng yêu cầu, và phân bố theo tài khoản, model, khoá client), bộ lọc phía máy chủ (trạng thái, tài khoản, model, khoá client, tìm kiếm văn bản gồm cả prompt và thông báo lỗi), phân trang, và phân tích thời gian của từng yêu cầu (chọn tài khoản, tải ảnh đầu vào, Flow tạo, nâng độ phân giải, v.v.). Mỗi dòng nhật ký ghi model, đoạn trích prompt, khoá client đã gửi yêu cầu và ID tác vụ (`/v1/jobs`). API: `GET /api/logs` (lọc, phân trang, tổng số nằm trong header phản hồi `X-Total-Count`), `GET /api/logs/summary`, `GET /api/logs/{id}` (có `timings`).
 
-日志默认永久保留。在日志页底部设置“日志保留天数”（或 `PUT /api/logs/retention`）后，早于该天数的日志会立即删除，之后每小时清理一次；0 表示永久保留。删除不可恢复。升级时旧日志会根据已保存的请求内容补全模型和提示词，客户端密钥和任务 ID 只会出现在升级之后的新日志中。
+Nhật ký mặc định được giữ vĩnh viễn. Sau khi đặt "số ngày giữ nhật ký" ở cuối trang nhật ký (hoặc `PUT /api/logs/retention`), nhật ký cũ hơn số ngày đó bị xoá ngay, sau đó dọn dẹp mỗi giờ một lần; 0 nghĩa là giữ vĩnh viễn. Xoá rồi không khôi phục được. Khi nâng cấp, nhật ký cũ sẽ được bổ sung model và prompt dựa trên nội dung yêu cầu đã lưu, còn khoá client và ID tác vụ chỉ xuất hiện ở các nhật ký mới sau khi nâng cấp.
 
-### Muse 提供商（可选，默认关闭）
+### Nhà cung cấp Muse (tuỳ chọn, mặc định tắt)
 
-除 Flow 外，网关可以把名为 `muse-*` 的模型（`muse-chat`、`muse-spark-*`、`muse-image`、`muse-video`）转给 [muse2api](https://github.com/www222fff/muse2api) 网关，由它驱动 muse.ai。这是独立的提供商层（`src/providers/`）：关闭时（默认）这些模型不被识别，Flow 的请求路径与之前完全一致；开启后，只有 `muse-*` 模型离开 Flow 路径，其他模型不受影响。
+Ngoài Flow, cổng có thể chuyển các model tên `muse-*` (`muse-chat`, `muse-spark-*`, `muse-image`, `muse-video`) cho cổng [muse2api](https://github.com/www222fff/muse2api), cổng này điều khiển muse.ai. Đây là một lớp nhà cung cấp độc lập (`src/providers/`): khi tắt (mặc định) các model này không được nhận diện và đường đi của yêu cầu Flow giống hệt trước đây; khi bật, chỉ model `muse-*` rời khỏi đường đi Flow, các model khác không bị ảnh hưởng.
 
-- **接入方式：** muse2api 作为独立进程运行（默认 `http://127.0.0.1:18610`），本服务通过 HTTP 调用它，不共享代码、浏览器或配置。在管理页 **设置** 里的 Muse 卡片填写网关地址和 API Key（保存在表 `provider_settings`，接口从不返回密钥；Key 是 muse2api 目录里 `data/api_key` 文件的内容，不是自己起的密码）。网关在本机时，点“使用本机 muse2api 的 Key”即可（`POST /api/providers/muse/key-from-file`）：服务读取该文件、保存并检查；被网关拒绝的 Key 不会保留，被拒绝的旧管理 Key 会被清除。muse2api 目录按 `FLOW2API_MUSE2API_DIR`、项目旁的 `muse2api`、`~/muse2api`、`~/Projects/muse2api` 的顺序查找，网关地址不是本机回环地址时不会读取任何文件。然后点击“测试连接”检查连通性、Key 和驱动。muse2api 的驱动必须是 `browser` 才会真正访问 muse.ai；`mock` 驱动只返回假数据，测试页会警告。开启后，控制台 Studio 的图片/视频模型里会出现 Muse Image 和 Muse Video（可选画幅，视频可选时长；muse.ai 只把画幅和时长当作提示，不保证精确）。
-- **请求形式：** 与 Flow 的媒体模型一致，都走 `POST /v1/chat/completions` 或 `POST /v1/jobs`（带 `Idempotency-Key`）。`muse-chat` 等聊天模型原样转发（含 `tools`、`user`、流式）；`muse-image` 从最后一条用户消息取提示词和参考图（最多 4 张），可带 `size`、`n`；`muse-video` 取提示词和首帧图，可带 `duration`、`size`，由本服务轮询任务直到完成。结果是含 `![Generated Image](...)` 或 `<video>` 链接的聊天回复；链接指向本服务的 `/media/muse/{name}`，客户端无需访问网关地址。
-- **账号管理（Token 管理页底部的 muse.ai 账号）：** 可以用“用 Chrome 登录”添加账号（会让网关在其所在机器上打开 Chrome，登录后会话 Cookie 自动导入），也可以粘贴 Cookie 添加（Cookie 请求头、`{name: value}` 对象或 EditThisCookie 的 JSON 导出，必须含 `hatch_sess` 和 `hatch_native_auth_device`；属于已有账号的 Cookie 会刷新该账号）。每个账号可以停用/启用、重置、续期会话、删除；会话过期的账号标为 `invalid`，需要重新登录。只要保存了 Key，即使 Muse 还没开启也能先管理账号。接口：`POST/PATCH/DELETE /api/providers/muse/accounts[/{id}]`、`POST …/{id}/reset|renew`、`POST/GET/DELETE /api/providers/muse/login`。Cookie 只发给网关，从不返回给浏览器。
-- **权限与日志：** 客户端 Key 的模型白名单同样适用（`muse-chat`、`muse-*`、`type:image`）；请求写入同一个请求日志，操作名为 `muse_chat`/`muse_image`/`muse_video`。Muse 请求不计入 Flow 的 credit 账本和 Flow 并发队列；客户端 Key 的速率和并发限制仍然生效。
-- **局限：** 质量、速度和额度取决于 muse.ai 与 muse2api（上游文档称其浏览器驱动尚需真实账号验证）；使用网页自动化可能违反 muse.ai 的服务条款，风险自负。
+- **Cách kết nối:** muse2api chạy như một tiến trình riêng (mặc định `http://127.0.0.1:18610`), dịch vụ này gọi nó qua HTTP, không dùng chung mã nguồn, trình duyệt hay cấu hình. Điền địa chỉ cổng và API Key ở thẻ Muse trong trang **Cấu hình** (lưu trong bảng `provider_settings`, API không bao giờ trả về khoá; Key là nội dung tệp `data/api_key` trong thư mục muse2api, không phải mật khẩu tự đặt). Khi cổng ở cùng máy, bấm "Dùng key của muse2api trên máy này" là đủ (`POST /api/providers/muse/key-from-file`): dịch vụ đọc tệp đó, lưu và kiểm tra; Key bị cổng từ chối sẽ không được giữ lại, khoá quản trị cũ bị cổng từ chối sẽ bị xoá. Thư mục muse2api được tìm theo thứ tự `FLOW2API_MUSE2API_DIR`, thư mục `muse2api` cạnh dự án, `~/muse2api`, `~/Projects/muse2api`; nếu địa chỉ cổng không phải địa chỉ loopback của máy thì không đọc bất kỳ tệp nào. Sau đó bấm "Kiểm tra kết nối" để kiểm tra kết nối, Key và driver. Driver của muse2api phải là `browser` thì mới thật sự truy cập muse.ai; driver `mock` chỉ trả dữ liệu giả, trang kiểm tra sẽ cảnh báo. Sau khi bật, Studio của bảng điều khiển sẽ có Muse Image và Muse Video trong danh sách model ảnh/video (chọn được tỷ lệ khung hình, video chọn được thời lượng; muse.ai chỉ coi tỷ lệ và thời lượng là gợi ý, không đảm bảo chính xác).
+- **Dạng yêu cầu:** giống model media của Flow, đều đi qua `POST /v1/chat/completions` hoặc `POST /v1/jobs` (kèm `Idempotency-Key`). Các model chat như `muse-chat` được chuyển tiếp nguyên trạng (gồm `tools`, `user`, streaming); `muse-image` lấy prompt và ảnh tham chiếu (tối đa 4 ảnh) từ tin nhắn người dùng cuối cùng, có thể kèm `size`, `n`; `muse-video` lấy prompt và ảnh khung đầu, có thể kèm `duration`, `size`, dịch vụ này sẽ thăm dò tác vụ cho đến khi xong. Kết quả là một phản hồi chat chứa liên kết `![Generated Image](...)` hoặc `<video>`; liên kết trỏ tới `/media/muse/{name}` của dịch vụ này nên client không cần truy cập địa chỉ của cổng.
+- **Quản lý tài khoản (tài khoản muse.ai ở tab Muse của trang tài khoản):** có thể thêm tài khoản bằng "Đăng nhập bằng Chrome" (cổng mở Chrome trên máy nó đang chạy, đăng nhập xong Cookie phiên được nhập tự động), hoặc dán Cookie (header Cookie, đối tượng `{name: value}` hay tệp xuất JSON của EditThisCookie, bắt buộc có `hatch_sess` và `hatch_native_auth_device`; Cookie thuộc tài khoản đã có sẽ làm mới tài khoản đó). Mỗi tài khoản có thể tắt/bật, đặt lại, gia hạn phiên, xoá; tài khoản hết phiên được đánh dấu `invalid` và cần đăng nhập lại. Chỉ cần đã lưu Key thì dù Muse chưa bật vẫn quản lý được tài khoản trước. API: `POST/PATCH/DELETE /api/providers/muse/accounts[/{id}]`, `POST …/{id}/reset|renew`, `POST/GET/DELETE /api/providers/muse/login`. Cookie chỉ gửi cho cổng, không bao giờ trả về trình duyệt.
+- **Quyền và nhật ký:** danh sách model được phép của khoá client cũng áp dụng (`muse-chat`, `muse-*`, `type:image`); yêu cầu được ghi vào cùng một nhật ký yêu cầu, tên thao tác là `muse_chat`/`muse_image`/`muse_video`. Yêu cầu Muse không tính vào sổ credit của Flow và hàng đợi đồng thời của Flow; giới hạn tốc độ và đồng thời của khoá client vẫn có hiệu lực.
+- **Hạn chế:** chất lượng, tốc độ và hạn mức phụ thuộc vào muse.ai và muse2api (tài liệu gốc cho biết driver trình duyệt của nó vẫn cần được xác minh với tài khoản thật); dùng tự động hoá web có thể vi phạm điều khoản dịch vụ của muse.ai, bạn tự chịu rủi ro.
 
-### 模型测试页面
+### Trang thử model
 
-访问 **http://localhost:8000/test** 可打开内置的模型测试页面，支持：
+Truy cập **http://localhost:8000/test** để mở trang thử model tích hợp sẵn, hỗ trợ:
 
-- 按分类浏览所有可用模型（图片生成、文/图生视频、多图视频、视频放大等）
-- 输入提示词一键测试，流式显示生成进度
-- 图生图 / 图生视频场景支持上传图片
-- 生成完成后直接预览图片或视频
+- Duyệt tất cả model khả dụng theo nhóm (tạo ảnh, tạo video từ văn bản/ảnh, video nhiều ảnh, nâng độ phân giải video, v.v.)
+- Nhập prompt để thử bằng một cú bấm, hiển thị tiến trình tạo theo kiểu streaming
+- Hỗ trợ tải ảnh lên trong các trường hợp tạo ảnh từ ảnh / tạo video từ ảnh
+- Xem trực tiếp ảnh hoặc video sau khi tạo xong
 
-## 🌐 界面语言 / Interface language
+## 🌐 Ngôn ngữ giao diện
 
-登录页、管理后台和模型测试页均支持 **简体中文 / English / Tiếng Việt**。使用页面右上角的语言选择器切换；首次访问会匹配浏览器语言，手动选择后保存在当前浏览器，跨页面及重新访问时继续生效。切换语言不会刷新页面，也不会清空表单、上传图片或中断生成任务。
+Trang đăng nhập, trang quản trị và trang thử model đều hỗ trợ **Tiếng Trung giản thể / English / Tiếng Việt**. Dùng bộ chọn ngôn ngữ ở góc trên bên phải để chuyển; lần truy cập đầu tiên sẽ khớp với ngôn ngữ của trình duyệt, sau khi chọn tay thì lựa chọn được lưu trong trình duyệt hiện tại và tiếp tục có hiệu lực khi chuyển trang hoặc truy cập lại. Đổi ngôn ngữ không làm tải lại trang, không xoá biểu mẫu, ảnh đã tải lên hay làm gián đoạn tác vụ đang tạo.
 
-The sign-in page, admin console, and model tester support **Simplified Chinese, English, and Vietnamese**. Use the language selector in the top-right corner. The initial language follows your browser, and your selection is saved locally. Switching languages preserves form inputs, uploaded images, and active generation tasks.
+Trang cài đặt của tiện ích mở rộng captcha trên trình duyệt cũng có tiếng Trung, tiếng Anh và tiếng Việt, tuỳ chọn được lưu riêng trong bộ nhớ cục bộ của tiện ích và khi chuyển ngôn ngữ thì cấu hình chưa lưu vẫn được giữ.
 
-浏览器验证码扩展的设置页也提供中文、英文和越南文切换，偏好保存在扩展本地存储中，切换时保留未保存的配置。The captcha extension's settings page also supports all three languages and stores its preference separately, preserving unsaved settings when switching.
+Thông báo và lỗi của API quản trị hỗ trợ `Accept-Language: zh-CN` / `Accept-Language: en` / `Accept-Language: vi` (kể cả `vi-VN`), và trả về `Content-Language`. Ngôn ngữ không được hỗ trợ sẽ quay về tiếng Trung giản thể. Thông tin tài khoản, prompt, nội dung được tạo, nội dung gốc của nhật ký và các lỗi không xác định từ upstream được giữ nguyên; kết quả tạo và luồng SSE không đi qua bước dịch.
 
-管理接口的提示和错误支持 `Accept-Language: zh-CN` / `Accept-Language: en` / `Accept-Language: vi`，并返回 `Content-Language`。未支持的语言回退至简体中文。账号信息、提示词、生成内容、日志原文和未知的上游错误保持原样；生成结果及 SSE 流不会经过翻译。
+Các từ điển dịch nằm ở `static/locales/`: `common.json` là văn bản dùng chung, `login.json` / `manage.json` / `test.json` tương ứng với ba trang, `backend.json` tương ứng với thông báo của API. Mỗi từ điển chứa `zh-CN`, `en` và `vi`, dùng văn bản gốc làm khoá thông báo; khi thêm bản dịch mới phải giữ nguyên các ký hiệu giữ chỗ như `{0}`.
 
-API messages and errors honor `Accept-Language: zh-CN`, `Accept-Language: en`, or `Accept-Language: vi` (including `vi-VN`) and return `Content-Language`. Unsupported languages fall back to Simplified Chinese. Account data, prompts, generated content, raw logs, and unknown upstream diagnostics remain unchanged. Generation results and SSE streams are passed through unchanged.
+Từ điển của tiện ích mở rộng nằm ở `extension/locales.json`.
 
-翻译词典位于 `static/locales/`：`common.json` 为共享文案，`login.json` / `manage.json` / `test.json` 对应三个页面，`backend.json` 对应 API 提示。每个词典包含 `zh-CN`、`en` 和 `vi`，使用原文作为消息键；新增译文时需保留 `{0}` 等占位符。
+## 📋 Model được hỗ trợ
 
-Translation catalogs live in `static/locales/`. Each catalog contains `zh-CN`, `en`, and `vi` entries keyed by the source message. Keep interpolation placeholders such as `{0}` unchanged when editing translations.
+### Tạo ảnh
 
-扩展的词典位于 `extension/locales.json`。The extension catalog is `extension/locales.json`.
+Hiện tại `/v1/models` và `/models` của Gemini công bố hai dòng model ảnh là Nano Banana 2.1 và Nano Banana 2 Lite, tổng cộng 30 biến thể theo tỷ lệ và độ phân giải. Các tên `gemini-3.1-flash-image-*` đã có vẫn được giữ, và gọi tới Nano Banana 2.1 mới (`BELUGA`). Tên Pro cũ `gemini-3.0-pro-image-*` vẫn gọi tới Nano Banana Pro (`GEM_PIX_2`) nhưng không xuất hiện trong danh sách model. Các model Imagen cũ đã ngừng hỗ trợ; khi model không tồn tại thì không quay về các trường upstream cũ.
 
-## 📋 支持的模型
-
-### 图片生成
-
-当前 `/v1/models` 与 Gemini `/models` 公开 Nano Banana 2.1 和 Nano Banana 2 Lite 两个图片系列，共 30 个比例与分辨率变体。已有 `gemini-3.1-flash-image-*` 名称继续保留，调用新版 Nano Banana 2.1（`BELUGA`）。旧 Pro 名称 `gemini-3.0-pro-image-*` 继续调用 Nano Banana Pro（`GEM_PIX_2`），但不出现在模型列表中。旧 Imagen 模型已停止支持；模型不存在时不会回退到旧上游字段。
-
-| 当前公开名称 | 分辨率 | 比例 |
+| Tên công khai hiện tại | Độ phân giải | Tỷ lệ |
 |---|---:|---:|
-| `gemini-3.1-flash-image-landscape` | 默认 | 横屏 |
-| `gemini-3.1-flash-image-portrait` | 默认 | 竖屏 |
-| `gemini-3.1-flash-image-square` | 默认 | 方图 |
-| `gemini-3.1-flash-image-four-three` | 默认 | 横屏 4:3 |
-| `gemini-3.1-flash-image-three-four` | 默认 | 竖屏 3:4 |
-| `gemini-3.1-flash-image-landscape-2k` | 2K | 横屏 |
-| `gemini-3.1-flash-image-portrait-2k` | 2K | 竖屏 |
-| `gemini-3.1-flash-image-square-2k` | 2K | 方图 |
-| `gemini-3.1-flash-image-four-three-2k` | 2K | 横屏 4:3 |
-| `gemini-3.1-flash-image-three-four-2k` | 2K | 竖屏 3:4 |
-| `gemini-3.1-flash-image-landscape-4k` | 4K | 横屏 |
-| `gemini-3.1-flash-image-portrait-4k` | 4K | 竖屏 |
-| `gemini-3.1-flash-image-square-4k` | 4K | 方图 |
-| `gemini-3.1-flash-image-four-three-4k` | 4K | 横屏 4:3 |
-| `gemini-3.1-flash-image-three-four-4k` | 4K | 竖屏 3:4 |
+| `gemini-3.1-flash-image-landscape` | Mặc định | Ngang |
+| `gemini-3.1-flash-image-portrait` | Mặc định | Dọc |
+| `gemini-3.1-flash-image-square` | Mặc định | Vuông |
+| `gemini-3.1-flash-image-four-three` | Mặc định | Ngang 4:3 |
+| `gemini-3.1-flash-image-three-four` | Mặc định | Dọc 3:4 |
+| `gemini-3.1-flash-image-landscape-2k` | 2K | Ngang |
+| `gemini-3.1-flash-image-portrait-2k` | 2K | Dọc |
+| `gemini-3.1-flash-image-square-2k` | 2K | Vuông |
+| `gemini-3.1-flash-image-four-three-2k` | 2K | Ngang 4:3 |
+| `gemini-3.1-flash-image-three-four-2k` | 2K | Dọc 3:4 |
+| `gemini-3.1-flash-image-landscape-4k` | 4K | Ngang |
+| `gemini-3.1-flash-image-portrait-4k` | 4K | Dọc |
+| `gemini-3.1-flash-image-square-4k` | 4K | Vuông |
+| `gemini-3.1-flash-image-four-three-4k` | 4K | Ngang 4:3 |
+| `gemini-3.1-flash-image-three-four-4k` | 4K | Dọc 3:4 |
 
-Nano Banana 2 Lite 使用 `gemini-3.1-flash-lite-image-*`，比例及分辨率后缀与上表一致，例如 `gemini-3.1-flash-lite-image-landscape`、`gemini-3.1-flash-lite-image-portrait-2k`、`gemini-3.1-flash-lite-image-square-4k`。也支持简化名称 `gemini-3.1-flash-lite-image` 搭配 `aspectRatio` / `imageSize` 参数。
+Nano Banana 2 Lite dùng `gemini-3.1-flash-lite-image-*`, hậu tố tỷ lệ và độ phân giải giống bảng trên, ví dụ `gemini-3.1-flash-lite-image-landscape`, `gemini-3.1-flash-lite-image-portrait-2k`, `gemini-3.1-flash-lite-image-square-4k`. Cũng hỗ trợ tên rút gọn `gemini-3.1-flash-lite-image` đi kèm các tham số `aspectRatio` / `imageSize`.
 
-2K/4K 变体通过生成后的高清放大实现，不代表 Lite 原生输出这些分辨率。主程序通过图片 RPC 明确提交模型、比例和参考图；浏览器打码与第三方打码均只提供验证码。`browser` / `personal` 模式不需要第三方打码密钥，图片、上传、放大及视频请求按所需 action 获取验证码。Lite 不会自动回退到其他图片模型。
+Các biến thể 2K/4K được tạo bằng cách phóng to chất lượng cao sau khi tạo, không có nghĩa là Lite xuất trực tiếp các độ phân giải này. Chương trình chính gửi rõ ràng model, tỷ lệ và ảnh tham chiếu qua RPC ảnh; giải captcha bằng trình duyệt và bằng dịch vụ bên thứ ba đều chỉ cung cấp captcha. Chế độ `browser` / `personal` không cần khoá của dịch vụ giải captcha bên thứ ba; các yêu cầu tạo ảnh, tải lên, phóng to và video lấy captcha theo action cần thiết. Lite sẽ không tự động chuyển sang model ảnh khác.
 
-### 视频生成
+### Tạo video
 
-当前 `/v1/models` 与 Gemini `/models` 只公开 Flow 现行模型族。旧下划线模型名继续兼容，但不再出现在模型列表中。
+Hiện tại `/v1/models` và `/models` của Gemini chỉ công bố các dòng model hiện hành của Flow. Các tên model cũ có dấu gạch dưới vẫn tương thích nhưng không còn xuất hiện trong danh sách model.
 
-| 当前公开名称 | 上游模型族 | 能力 |
+| Tên công khai hiện tại | Dòng model upstream | Khả năng |
 |---|---|---|
-| `veo-3.1-lite` / `veo-3.1-fast` / `veo-3.1-quality` / `omni-1.2-flash` | 当前默认模型 | 8 秒横屏文生视频 |
-| `veo-3.1-lite-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Lite | 文生视频 |
-| `veo-3.1-lite-lower-priority[-i2v|-r2v]-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Lite [Lower Priority]（`*_low_priority`，Flow 模型表中无积分定价；实测 4 次生成余额不变，耗时 49–149 秒） | 文生/图生/参考图视频 |
-| `veo-3.1-fast-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Fast | 文生视频 |
-| `veo-3.1-quality-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Quality | 文生视频 |
-| `omni-1.2-flash-{3..15}s-{landscape,portrait}` | Omni 1.2 Flash (`macaron_cookie`) | 文生/参考图视频 |
-| `omni-1.2-flash[-360p]-i2v-{3..15}s-{landscape,portrait}` | Omni 1.2 Flash Frames (`macaron_cookie_i2v[_fl]_Ns`) | 首帧或首尾帧生视频（首尾帧 3–10 秒，11–15 秒仅首帧；360p 为 1/3 积分） |
-| `omni-1.1-flash-{4,6,8,10}s-{landscape,portrait}` | Omni 1.1 Flash (`abra`，上游 2026-12-05 下线) | 文生/参考图视频 |
-| `veo-3.1-{lite,fast,quality}-i2v-{4,6}s-{landscape,portrait}` | Veo 3.1 | 首帧/首尾帧视频 |
-| `veo-3.1-{lite,fast}-r2v-8s-{landscape,portrait}` | Veo 3.1 | 多参考图视频 |
-| `omni-1.2-flash-extend-{3..10}s-{landscape,portrait}` | Omni 1.2 Flash (`macaron_cookie_extend_Ns`) | 视频续写（追加 N 秒，720p） |
-| `omni-1.2-flash-edit-{3..15}s-{landscape,portrait}` | Omni 1.2 Flash (`macaron_cookie_edit`) | 视频编辑（重写整段视频，720p） |
+| `veo-3.1-lite` / `veo-3.1-fast` / `veo-3.1-quality` / `omni-1.2-flash` | Model mặc định hiện tại | Tạo video ngang 8 giây từ văn bản |
+| `veo-3.1-lite-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Lite | Tạo video từ văn bản |
+| `veo-3.1-lite-lower-priority[-i2v|-r2v]-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Lite [Lower Priority] (`*_low_priority`, bảng model của Flow không có giá credit; đo thực tế 4 lần tạo số dư không đổi, mất 49–149 giây) | Video từ văn bản / từ ảnh / từ ảnh tham chiếu |
+| `veo-3.1-fast-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Fast | Tạo video từ văn bản |
+| `veo-3.1-quality-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Quality | Tạo video từ văn bản |
+| `omni-1.2-flash-{3..15}s-{landscape,portrait}` | Omni 1.2 Flash (`macaron_cookie`) | Video từ văn bản / từ ảnh tham chiếu |
+| `omni-1.2-flash[-360p]-i2v-{3..15}s-{landscape,portrait}` | Omni 1.2 Flash Frames (`macaron_cookie_i2v[_fl]_Ns`) | Tạo video từ khung đầu hoặc từ khung đầu và khung cuối (khung đầu và cuối chỉ có ở 3–10 giây, 11–15 giây chỉ nhận khung đầu; 360p tốn 1/3 credit) |
+| `omni-1.1-flash-{4,6,8,10}s-{landscape,portrait}` | Omni 1.1 Flash (`abra`, upstream ngừng ngày 2026-12-05) | Video từ văn bản / từ ảnh tham chiếu |
+| `veo-3.1-{lite,fast,quality}-i2v-{4,6}s-{landscape,portrait}` | Veo 3.1 | Video từ khung đầu / khung đầu và khung cuối |
+| `veo-3.1-{lite,fast}-r2v-8s-{landscape,portrait}` | Veo 3.1 | Video từ nhiều ảnh tham chiếu |
+| `omni-1.2-flash-extend-{3..10}s-{landscape,portrait}` | Omni 1.2 Flash (`macaron_cookie_extend_Ns`) | Nối dài video (thêm N giây, 720p) |
+| `omni-1.2-flash-edit-{3..15}s-{landscape,portrait}` | Omni 1.2 Flash (`macaron_cookie_edit`) | Sửa video (viết lại toàn bộ video, 720p) |
 
-表格中的花括号表示任选其中一个值。例如 `veo-3.1-fast-{4,6,8}s-{landscape,portrait}` 包含 4/6/8 秒与横屏/竖屏组合。
+Dấu ngoặc nhọn trong bảng nghĩa là chọn một trong các giá trị. Ví dụ `veo-3.1-fast-{4,6,8}s-{landscape,portrait}` gồm các tổ hợp 4/6/8 giây với ngang/dọc.
 
 #### Omni 1.2 Flash
 
-`Omni 1.2 Flash` 是 Flow 当前的默认视频模型（2026-11-08 实测抓取），同时支持文生视频和参考图视频。调用方使用同一组模型名，服务会根据请求中是否包含图片自动选择生成模式：
+`Omni 1.2 Flash` là model video mặc định hiện tại của Flow (đo thực tế ngày 2026-11-08), hỗ trợ cả tạo video từ văn bản và video từ ảnh tham chiếu. Bên gọi dùng cùng một bộ tên model, dịch vụ tự chọn chế độ tạo tuỳ theo yêu cầu có chứa ảnh hay không:
 
-- `omni-1.2-flash` 是 `omni-1.2-flash-8s-landscape` 的默认别名。
-- 完整模型名为 `omni-1.2-flash-{3..15}s-{landscape,portrait}`，可选择 3–15 秒以及横屏或竖屏，例如 `omni-1.2-flash-15s-landscape`。
-- 无订阅账号支持 3–10 秒；11–15 秒的横屏和竖屏均需要 Google AI Plus、Pro 或 Ultra 订阅，详见 [Flow 官方支持范围](https://support.google.com/flow/answer/16352836?hl=en)。
-- 仅传入文本时使用文生视频模式；传入 1–3 张 `image_url` 图片时使用参考图视频模式。
-- 时长和画面方向由模型名指定，无需额外传入同名参数。
-- 上一代 `omni-1.1-flash`（`abra`）上游已标记 2026-12-05 下线，下线前仍可继续调用。
+- `omni-1.2-flash` là bí danh mặc định của `omni-1.2-flash-8s-landscape`.
+- Tên model đầy đủ là `omni-1.2-flash-{3..15}s-{landscape,portrait}`, có thể chọn 3–15 giây và hướng ngang hoặc dọc, ví dụ `omni-1.2-flash-15s-landscape`.
+- Tài khoản không có gói đăng ký hỗ trợ 3–10 giây; 11–15 giây (cả ngang lẫn dọc) cần gói Google AI Plus, Pro hoặc Ultra, xem [phạm vi hỗ trợ chính thức của Flow](https://support.google.com/flow/answer/16352836?hl=en).
+- Chỉ truyền văn bản thì dùng chế độ tạo video từ văn bản; truyền 1–3 ảnh `image_url` thì dùng chế độ video từ ảnh tham chiếu.
+- Thời lượng và hướng khung hình được chỉ định bằng tên model, không cần truyền thêm tham số cùng tên.
+- Thế hệ trước `omni-1.1-flash` (`abra`) đã được upstream đánh dấu ngừng ngày 2026-12-05, trước thời điểm đó vẫn gọi được.
 
-参考图视频请求示例：
+Ví dụ yêu cầu video từ ảnh tham chiếu:
 
 ```json
 {
@@ -291,11 +285,11 @@ Nano Banana 2 Lite 使用 `gemini-3.1-flash-lite-image-*`，比例及分辨率�
     {
       "role": "user",
       "content": [
-        { "type": "text", "text": "让画面中的人物自然转身并看向镜头" },
+        { "type": "text", "text": "Cho nhân vật trong khung hình xoay người tự nhiên và nhìn vào camera" },
         {
           "type": "image_url",
           "image_url": {
-            "url": "data:image/jpeg;base64,<参考图base64>"
+            "url": "data:image/jpeg;base64,<base64_anh_tham_chieu>"
           }
         }
       ]
@@ -305,157 +299,157 @@ Nano Banana 2 Lite 使用 `gemini-3.1-flash-lite-image-*`，比例及分辨率�
 }
 ```
 
-#### 兼容旧名：文生视频 (T2V - Text to Video)
-⚠️ **不支持上传图片**
+#### Tên cũ vẫn dùng được: tạo video từ văn bản (T2V - Text to Video)
+⚠️ **Không hỗ trợ tải ảnh lên**
 
-| 模型名称 | 说明| 尺寸 |
+| Tên model | Mô tả | Hướng |
 |---------|---------|--------|
-| `veo_3_1_t2v_fast_portrait` | 文生视频 | 竖屏 |
-| `veo_3_1_t2v_fast_landscape` | 文生视频 | 横屏 |
-| `veo_3_1_t2v_fast_portrait_ultra` | 文生视频 | 竖屏 |
-| `veo_3_1_t2v_fast_ultra` | 文生视频 | 横屏 |
-| `veo_3_1_t2v_fast_portrait_ultra_relaxed` | 文生视频 | 竖屏 |
-| `veo_3_1_t2v_fast_ultra_relaxed` | 文生视频 | 横屏 |
-| `veo_3_1_t2v_portrait` | 文生视频 | 竖屏 |
-| `veo_3_1_t2v_landscape` | 文生视频 | 横屏 |
-| `veo_3_1_t2v_landscape_4s` | 文生视频 4秒 | 横屏 |
-| `veo_3_1_t2v_portrait_4s` | 文生视频 4秒 | 竖屏 |
-| `veo_3_1_t2v_landscape_6s` | 文生视频 6秒 | 横屏 |
-| `veo_3_1_t2v_portrait_6s` | 文生视频 6秒 | 竖屏 |
-| `veo_3_1_t2v_fast_landscape_4s` | 文生视频 Fast 4秒 | 横屏 |
-| `veo_3_1_t2v_fast_portrait_4s` | 文生视频 Fast 4秒 | 竖屏 |
-| `veo_3_1_t2v_fast_landscape_6s` | 文生视频 Fast 6秒 | 横屏 |
-| `veo_3_1_t2v_fast_portrait_6s` | 文生视频 Fast 6秒 | 竖屏 |
-| `veo_3_1_t2v_lite_portrait` | 文生视频 Lite | 竖屏 |
-| `veo_3_1_t2v_lite_landscape` | 文生视频 Lite | 横屏 |
-| `veo_3_1_t2v_lite_4s_portrait` | 文生视频 Lite 4秒 | 竖屏 |
-| `veo_3_1_t2v_lite_4s_landscape` | 文生视频 Lite 4秒 | 横屏 |
-| `veo_3_1_t2v_lite_6s_portrait` | 文生视频 Lite 6秒 | 竖屏 |
-| `veo_3_1_t2v_lite_6s_landscape` | 文生视频 Lite 6秒 | 横屏 |
+| `veo_3_1_t2v_fast_portrait` | Tạo video từ văn bản | Dọc |
+| `veo_3_1_t2v_fast_landscape` | Tạo video từ văn bản | Ngang |
+| `veo_3_1_t2v_fast_portrait_ultra` | Tạo video từ văn bản | Dọc |
+| `veo_3_1_t2v_fast_ultra` | Tạo video từ văn bản | Ngang |
+| `veo_3_1_t2v_fast_portrait_ultra_relaxed` | Tạo video từ văn bản | Dọc |
+| `veo_3_1_t2v_fast_ultra_relaxed` | Tạo video từ văn bản | Ngang |
+| `veo_3_1_t2v_portrait` | Tạo video từ văn bản | Dọc |
+| `veo_3_1_t2v_landscape` | Tạo video từ văn bản | Ngang |
+| `veo_3_1_t2v_landscape_4s` | Tạo video từ văn bản 4 giây | Ngang |
+| `veo_3_1_t2v_portrait_4s` | Tạo video từ văn bản 4 giây | Dọc |
+| `veo_3_1_t2v_landscape_6s` | Tạo video từ văn bản 6 giây | Ngang |
+| `veo_3_1_t2v_portrait_6s` | Tạo video từ văn bản 6 giây | Dọc |
+| `veo_3_1_t2v_fast_landscape_4s` | Tạo video từ văn bản Fast 4 giây | Ngang |
+| `veo_3_1_t2v_fast_portrait_4s` | Tạo video từ văn bản Fast 4 giây | Dọc |
+| `veo_3_1_t2v_fast_landscape_6s` | Tạo video từ văn bản Fast 6 giây | Ngang |
+| `veo_3_1_t2v_fast_portrait_6s` | Tạo video từ văn bản Fast 6 giây | Dọc |
+| `veo_3_1_t2v_lite_portrait` | Tạo video từ văn bản Lite | Dọc |
+| `veo_3_1_t2v_lite_landscape` | Tạo video từ văn bản Lite | Ngang |
+| `veo_3_1_t2v_lite_4s_portrait` | Tạo video từ văn bản Lite 4 giây | Dọc |
+| `veo_3_1_t2v_lite_4s_landscape` | Tạo video từ văn bản Lite 4 giây | Ngang |
+| `veo_3_1_t2v_lite_6s_portrait` | Tạo video từ văn bản Lite 6 giây | Dọc |
+| `veo_3_1_t2v_lite_6s_landscape` | Tạo video từ văn bản Lite 6 giây | Ngang |
 
-#### 兼容旧名：首尾帧模型 (I2V - Image to Video)
-📸 **支持1-2张图片：1张作为首帧，2张作为首尾帧**
+#### Tên cũ vẫn dùng được: model khung đầu và khung cuối (I2V - Image to Video)
+📸 **Hỗ trợ 1-2 ảnh: 1 ảnh làm khung đầu, 2 ảnh làm khung đầu và khung cuối**
 
-> 💡 **自动适配**：系统会根据图片数量自动选择对应的 model_key
-> - **单帧模式**（1张图）：使用首帧生成视频
-> - **双帧模式**（2张图）：使用首帧+尾帧生成过渡视频
-> - `veo_3_1_i2v_lite_*` 仅支持 **1 张** 首帧图片
-> - `veo_3_1_interpolation_lite_*` 仅支持 **2 张** 首尾帧图片
+> 💡 **Tự động thích ứng**: hệ thống tự chọn model_key tương ứng theo số lượng ảnh
+> - **Chế độ một khung** (1 ảnh): dùng khung đầu để tạo video
+> - **Chế độ hai khung** (2 ảnh): dùng khung đầu + khung cuối để tạo video chuyển cảnh
+> - `veo_3_1_i2v_lite_*` chỉ hỗ trợ **1 ảnh** khung đầu
+> - `veo_3_1_interpolation_lite_*` chỉ hỗ trợ **2 ảnh** khung đầu và khung cuối
 
-| 模型名称 | 说明| 尺寸 |
+| Tên model | Mô tả | Hướng |
 |---------|---------|--------|
-| `veo_3_1_i2v_s_fast_portrait_fl` | 图生视频 | 竖屏 |
-| `veo_3_1_i2v_s_fast_fl` | 图生视频 | 横屏 |
-| `veo_3_1_i2v_s_fast_portrait_ultra_fl` | 图生视频 | 竖屏 |
-| `veo_3_1_i2v_s_fast_ultra_fl` | 图生视频 | 横屏 |
-| `veo_3_1_i2v_s_fast_portrait_ultra_relaxed` | 图生视频 | 竖屏 |
-| `veo_3_1_i2v_s_fast_ultra_relaxed` | 图生视频 | 横屏 |
-| `veo_3_1_i2v_s_portrait` | 图生视频 | 竖屏 |
-| `veo_3_1_i2v_s_landscape` | 图生视频 | 横屏 |
-| `veo_3_1_i2v_s_landscape_4s` | 图生视频 4秒 | 横屏 |
-| `veo_3_1_i2v_s_portrait_4s` | 图生视频 4秒 | 竖屏 |
-| `veo_3_1_i2v_s_landscape_6s` | 图生视频 6秒 | 横屏 |
-| `veo_3_1_i2v_s_portrait_6s` | 图生视频 6秒 | 竖屏 |
-| `veo_3_1_i2v_s_fast_landscape_4s_fl` | 图生视频 Fast 4秒 | 横屏 |
-| `veo_3_1_i2v_s_fast_portrait_4s_fl` | 图生视频 Fast 4秒 | 竖屏 |
-| `veo_3_1_i2v_s_fast_landscape_6s_fl` | 图生视频 Fast 6秒 | 横屏 |
-| `veo_3_1_i2v_s_fast_portrait_6s_fl` | 图生视频 Fast 6秒 | 竖屏 |
-| `veo_3_1_i2v_lite_portrait` | 图生视频 Lite（仅首帧） | 竖屏 |
-| `veo_3_1_i2v_lite_landscape` | 图生视频 Lite（仅首帧） | 横屏 |
-| `veo_3_1_i2v_lite_4s_portrait` | 图生视频 Lite 4秒（仅首帧） | 竖屏 |
-| `veo_3_1_i2v_lite_4s_landscape` | 图生视频 Lite 4秒（仅首帧） | 横屏 |
-| `veo_3_1_i2v_lite_6s_portrait` | 图生视频 Lite 6秒（仅首帧） | 竖屏 |
-| `veo_3_1_i2v_lite_6s_landscape` | 图生视频 Lite 6秒（仅首帧） | 横屏 |
-| `veo_3_1_interpolation_lite_portrait` | 图生视频 Lite（首尾帧过渡） | 竖屏 |
-| `veo_3_1_interpolation_lite_landscape` | 图生视频 Lite（首尾帧过渡） | 横屏 |
-| `veo_3_1_interpolation_lite_4s_portrait` | 图生视频 Lite 4秒（首尾帧过渡） | 竖屏 |
-| `veo_3_1_interpolation_lite_4s_landscape` | 图生视频 Lite 4秒（首尾帧过渡） | 横屏 |
-| `veo_3_1_interpolation_lite_6s_portrait` | 图生视频 Lite 6秒（首尾帧过渡） | 竖屏 |
-| `veo_3_1_interpolation_lite_6s_landscape` | 图生视频 Lite 6秒（首尾帧过渡） | 横屏 |
+| `veo_3_1_i2v_s_fast_portrait_fl` | Tạo video từ ảnh | Dọc |
+| `veo_3_1_i2v_s_fast_fl` | Tạo video từ ảnh | Ngang |
+| `veo_3_1_i2v_s_fast_portrait_ultra_fl` | Tạo video từ ảnh | Dọc |
+| `veo_3_1_i2v_s_fast_ultra_fl` | Tạo video từ ảnh | Ngang |
+| `veo_3_1_i2v_s_fast_portrait_ultra_relaxed` | Tạo video từ ảnh | Dọc |
+| `veo_3_1_i2v_s_fast_ultra_relaxed` | Tạo video từ ảnh | Ngang |
+| `veo_3_1_i2v_s_portrait` | Tạo video từ ảnh | Dọc |
+| `veo_3_1_i2v_s_landscape` | Tạo video từ ảnh | Ngang |
+| `veo_3_1_i2v_s_landscape_4s` | Tạo video từ ảnh 4 giây | Ngang |
+| `veo_3_1_i2v_s_portrait_4s` | Tạo video từ ảnh 4 giây | Dọc |
+| `veo_3_1_i2v_s_landscape_6s` | Tạo video từ ảnh 6 giây | Ngang |
+| `veo_3_1_i2v_s_portrait_6s` | Tạo video từ ảnh 6 giây | Dọc |
+| `veo_3_1_i2v_s_fast_landscape_4s_fl` | Tạo video từ ảnh Fast 4 giây | Ngang |
+| `veo_3_1_i2v_s_fast_portrait_4s_fl` | Tạo video từ ảnh Fast 4 giây | Dọc |
+| `veo_3_1_i2v_s_fast_landscape_6s_fl` | Tạo video từ ảnh Fast 6 giây | Ngang |
+| `veo_3_1_i2v_s_fast_portrait_6s_fl` | Tạo video từ ảnh Fast 6 giây | Dọc |
+| `veo_3_1_i2v_lite_portrait` | Tạo video từ ảnh Lite (chỉ khung đầu) | Dọc |
+| `veo_3_1_i2v_lite_landscape` | Tạo video từ ảnh Lite (chỉ khung đầu) | Ngang |
+| `veo_3_1_i2v_lite_4s_portrait` | Tạo video từ ảnh Lite 4 giây (chỉ khung đầu) | Dọc |
+| `veo_3_1_i2v_lite_4s_landscape` | Tạo video từ ảnh Lite 4 giây (chỉ khung đầu) | Ngang |
+| `veo_3_1_i2v_lite_6s_portrait` | Tạo video từ ảnh Lite 6 giây (chỉ khung đầu) | Dọc |
+| `veo_3_1_i2v_lite_6s_landscape` | Tạo video từ ảnh Lite 6 giây (chỉ khung đầu) | Ngang |
+| `veo_3_1_interpolation_lite_portrait` | Tạo video từ ảnh Lite (chuyển cảnh khung đầu-cuối) | Dọc |
+| `veo_3_1_interpolation_lite_landscape` | Tạo video từ ảnh Lite (chuyển cảnh khung đầu-cuối) | Ngang |
+| `veo_3_1_interpolation_lite_4s_portrait` | Tạo video từ ảnh Lite 4 giây (chuyển cảnh khung đầu-cuối) | Dọc |
+| `veo_3_1_interpolation_lite_4s_landscape` | Tạo video từ ảnh Lite 4 giây (chuyển cảnh khung đầu-cuối) | Ngang |
+| `veo_3_1_interpolation_lite_6s_portrait` | Tạo video từ ảnh Lite 6 giây (chuyển cảnh khung đầu-cuối) | Dọc |
+| `veo_3_1_interpolation_lite_6s_landscape` | Tạo video từ ảnh Lite 6 giây (chuyển cảnh khung đầu-cuối) | Ngang |
 
-#### 兼容旧名：多图生成 (R2V - Reference Images to Video)
-🖼️ **支持多张图片**
+#### Tên cũ vẫn dùng được: tạo video từ nhiều ảnh (R2V - Reference Images to Video)
+🖼️ **Hỗ trợ nhiều ảnh**
 
-> **2026-03-06 更新**
+> **Cập nhật 2026-03-06**
 >
-> - 已同步上游新版 `R2V` 视频请求体
-> - `textInput` 已切换为 `structuredPrompt.parts`
-> - 顶层新增 `mediaGenerationContext.batchId`
-> - 顶层新增 `useV2ModelConfig: true`
-> - 横屏 / 竖屏 `R2V` 模型共用同一套新版请求体
-> - 横屏 `R2V` 的上游 `videoModelKey` 已切换为 `*_landscape` 形式
-> - 根据当前上游协议，`referenceImages` 当前最多传 **3 张**
+> - Đã đồng bộ body yêu cầu video `R2V` mới của upstream
+> - `textInput` đã chuyển sang `structuredPrompt.parts`
+> - Cấp cao nhất thêm `mediaGenerationContext.batchId`
+> - Cấp cao nhất thêm `useV2ModelConfig: true`
+> - Các model `R2V` ngang / dọc dùng chung một body yêu cầu mới
+> - `videoModelKey` upstream của `R2V` ngang đã chuyển sang dạng `*_landscape`
+> - Theo giao thức upstream hiện tại, `referenceImages` hiện truyền tối đa **3 ảnh**
 
-| 模型名称 | 说明| 尺寸 |
+| Tên model | Mô tả | Hướng |
 |---------|---------|--------|
-| `veo_3_1_r2v_fast_portrait` | 图生视频 | 竖屏 |
-| `veo_3_1_r2v_fast_landscape` | 图生视频 | 横屏 |
-| `veo_3_1_r2v_fast_portrait_ultra` | 图生视频 | 竖屏 |
-| `veo_3_1_r2v_fast_landscape_ultra` | 图生视频 | 横屏 |
-| `veo_3_1_r2v_fast_portrait_ultra_relaxed` | 图生视频 | 竖屏 |
-| `veo_3_1_r2v_fast_landscape_ultra_relaxed` | 图生视频 | 横屏 |
+| `veo_3_1_r2v_fast_portrait` | Tạo video từ ảnh | Dọc |
+| `veo_3_1_r2v_fast_landscape` | Tạo video từ ảnh | Ngang |
+| `veo_3_1_r2v_fast_portrait_ultra` | Tạo video từ ảnh | Dọc |
+| `veo_3_1_r2v_fast_landscape_ultra` | Tạo video từ ảnh | Ngang |
+| `veo_3_1_r2v_fast_portrait_ultra_relaxed` | Tạo video từ ảnh | Dọc |
+| `veo_3_1_r2v_fast_landscape_ultra_relaxed` | Tạo video từ ảnh | Ngang |
 
-#### 兼容旧名：视频放大模型 (Upsample)
+#### Tên cũ vẫn dùng được: model nâng độ phân giải video (Upsample)
 
-这些模型不是直接调用上游 upsampler key，而是先用对应的 Veo 3.1 普通模型生成视频，再提交 1080P/4K 放大请求。
+Các model này không gọi trực tiếp khoá upsampler của upstream, mà trước hết dùng model Veo 3.1 thông thường tương ứng để tạo video, rồi gửi yêu cầu nâng lên 1080P/4K.
 
-| 模型名称 | 说明 | 输出 |
+| Tên model | Mô tả | Đầu ra |
 |---------|---------|--------|
-| `veo_3_1_t2v_landscape_4k` | 文生视频放大 | 4K |
-| `veo_3_1_t2v_portrait_4k` | 文生视频放大 | 4K |
-| `veo_3_1_t2v_landscape_1080p` | 文生视频放大 | 1080P |
-| `veo_3_1_t2v_portrait_1080p` | 文生视频放大 | 1080P |
-| `veo_3_1_t2v_landscape_4s_4k` | 文生视频 4秒放大 | 4K |
-| `veo_3_1_t2v_portrait_4s_4k` | 文生视频 4秒放大 | 4K |
-| `veo_3_1_t2v_landscape_4s_1080p` | 文生视频 4秒放大 | 1080P |
-| `veo_3_1_t2v_portrait_4s_1080p` | 文生视频 4秒放大 | 1080P |
-| `veo_3_1_t2v_landscape_6s_4k` | 文生视频 6秒放大 | 4K |
-| `veo_3_1_t2v_portrait_6s_4k` | 文生视频 6秒放大 | 4K |
-| `veo_3_1_t2v_landscape_6s_1080p` | 文生视频 6秒放大 | 1080P |
-| `veo_3_1_t2v_portrait_6s_1080p` | 文生视频 6秒放大 | 1080P |
-| `veo_3_1_t2v_fast_portrait_4k` | 文生视频放大 | 4K |
-| `veo_3_1_t2v_fast_4k` | 文生视频放大 | 4K |
-| `veo_3_1_t2v_fast_portrait_ultra_4k` | 文生视频放大 | 4K |
-| `veo_3_1_t2v_fast_ultra_4k` | 文生视频放大 | 4K |
-| `veo_3_1_t2v_fast_portrait_1080p` | 文生视频放大 | 1080P |
-| `veo_3_1_t2v_fast_1080p` | 文生视频放大 | 1080P |
-| `veo_3_1_t2v_fast_portrait_ultra_1080p` | 文生视频放大 | 1080P |
-| `veo_3_1_t2v_fast_ultra_1080p` | 文生视频放大 | 1080P |
-| `veo_3_1_i2v_s_fast_portrait_ultra_fl_4k` | 图生视频放大 | 4K |
-| `veo_3_1_i2v_s_fast_ultra_fl_4k` | 图生视频放大 | 4K |
-| `veo_3_1_i2v_s_fast_portrait_ultra_fl_1080p` | 图生视频放大 | 1080P |
-| `veo_3_1_i2v_s_fast_ultra_fl_1080p` | 图生视频放大 | 1080P |
-| `veo_3_1_i2v_s_landscape_4k` | 图生视频放大 | 4K |
-| `veo_3_1_i2v_s_portrait_4k` | 图生视频放大 | 4K |
-| `veo_3_1_i2v_s_landscape_1080p` | 图生视频放大 | 1080P |
-| `veo_3_1_i2v_s_portrait_1080p` | 图生视频放大 | 1080P |
-| `veo_3_1_i2v_s_landscape_4s_4k` | 图生视频 4秒放大 | 4K |
-| `veo_3_1_i2v_s_portrait_4s_4k` | 图生视频 4秒放大 | 4K |
-| `veo_3_1_i2v_s_landscape_4s_1080p` | 图生视频 4秒放大 | 1080P |
-| `veo_3_1_i2v_s_portrait_4s_1080p` | 图生视频 4秒放大 | 1080P |
-| `veo_3_1_i2v_s_landscape_6s_4k` | 图生视频 6秒放大 | 4K |
-| `veo_3_1_i2v_s_portrait_6s_4k` | 图生视频 6秒放大 | 4K |
-| `veo_3_1_i2v_s_landscape_6s_1080p` | 图生视频 6秒放大 | 1080P |
-| `veo_3_1_i2v_s_portrait_6s_1080p` | 图生视频 6秒放大 | 1080P |
-| `veo_3_1_r2v_fast_portrait_ultra_4k` | 多图视频放大 | 4K |
-| `veo_3_1_r2v_fast_landscape_ultra_4k` | 多图视频放大 | 4K |
-| `veo_3_1_r2v_fast_portrait_ultra_1080p` | 多图视频放大 | 1080P |
-| `veo_3_1_r2v_fast_landscape_ultra_1080p` | 多图视频放大 | 1080P |
+| `veo_3_1_t2v_landscape_4k` | Nâng độ phân giải video từ văn bản | 4K |
+| `veo_3_1_t2v_portrait_4k` | Nâng độ phân giải video từ văn bản | 4K |
+| `veo_3_1_t2v_landscape_1080p` | Nâng độ phân giải video từ văn bản | 1080P |
+| `veo_3_1_t2v_portrait_1080p` | Nâng độ phân giải video từ văn bản | 1080P |
+| `veo_3_1_t2v_landscape_4s_4k` | Nâng độ phân giải video từ văn bản 4 giây | 4K |
+| `veo_3_1_t2v_portrait_4s_4k` | Nâng độ phân giải video từ văn bản 4 giây | 4K |
+| `veo_3_1_t2v_landscape_4s_1080p` | Nâng độ phân giải video từ văn bản 4 giây | 1080P |
+| `veo_3_1_t2v_portrait_4s_1080p` | Nâng độ phân giải video từ văn bản 4 giây | 1080P |
+| `veo_3_1_t2v_landscape_6s_4k` | Nâng độ phân giải video từ văn bản 6 giây | 4K |
+| `veo_3_1_t2v_portrait_6s_4k` | Nâng độ phân giải video từ văn bản 6 giây | 4K |
+| `veo_3_1_t2v_landscape_6s_1080p` | Nâng độ phân giải video từ văn bản 6 giây | 1080P |
+| `veo_3_1_t2v_portrait_6s_1080p` | Nâng độ phân giải video từ văn bản 6 giây | 1080P |
+| `veo_3_1_t2v_fast_portrait_4k` | Nâng độ phân giải video từ văn bản | 4K |
+| `veo_3_1_t2v_fast_4k` | Nâng độ phân giải video từ văn bản | 4K |
+| `veo_3_1_t2v_fast_portrait_ultra_4k` | Nâng độ phân giải video từ văn bản | 4K |
+| `veo_3_1_t2v_fast_ultra_4k` | Nâng độ phân giải video từ văn bản | 4K |
+| `veo_3_1_t2v_fast_portrait_1080p` | Nâng độ phân giải video từ văn bản | 1080P |
+| `veo_3_1_t2v_fast_1080p` | Nâng độ phân giải video từ văn bản | 1080P |
+| `veo_3_1_t2v_fast_portrait_ultra_1080p` | Nâng độ phân giải video từ văn bản | 1080P |
+| `veo_3_1_t2v_fast_ultra_1080p` | Nâng độ phân giải video từ văn bản | 1080P |
+| `veo_3_1_i2v_s_fast_portrait_ultra_fl_4k` | Nâng độ phân giải video từ ảnh | 4K |
+| `veo_3_1_i2v_s_fast_ultra_fl_4k` | Nâng độ phân giải video từ ảnh | 4K |
+| `veo_3_1_i2v_s_fast_portrait_ultra_fl_1080p` | Nâng độ phân giải video từ ảnh | 1080P |
+| `veo_3_1_i2v_s_fast_ultra_fl_1080p` | Nâng độ phân giải video từ ảnh | 1080P |
+| `veo_3_1_i2v_s_landscape_4k` | Nâng độ phân giải video từ ảnh | 4K |
+| `veo_3_1_i2v_s_portrait_4k` | Nâng độ phân giải video từ ảnh | 4K |
+| `veo_3_1_i2v_s_landscape_1080p` | Nâng độ phân giải video từ ảnh | 1080P |
+| `veo_3_1_i2v_s_portrait_1080p` | Nâng độ phân giải video từ ảnh | 1080P |
+| `veo_3_1_i2v_s_landscape_4s_4k` | Nâng độ phân giải video từ ảnh 4 giây | 4K |
+| `veo_3_1_i2v_s_portrait_4s_4k` | Nâng độ phân giải video từ ảnh 4 giây | 4K |
+| `veo_3_1_i2v_s_landscape_4s_1080p` | Nâng độ phân giải video từ ảnh 4 giây | 1080P |
+| `veo_3_1_i2v_s_portrait_4s_1080p` | Nâng độ phân giải video từ ảnh 4 giây | 1080P |
+| `veo_3_1_i2v_s_landscape_6s_4k` | Nâng độ phân giải video từ ảnh 6 giây | 4K |
+| `veo_3_1_i2v_s_portrait_6s_4k` | Nâng độ phân giải video từ ảnh 6 giây | 4K |
+| `veo_3_1_i2v_s_landscape_6s_1080p` | Nâng độ phân giải video từ ảnh 6 giây | 1080P |
+| `veo_3_1_i2v_s_portrait_6s_1080p` | Nâng độ phân giải video từ ảnh 6 giây | 1080P |
+| `veo_3_1_r2v_fast_portrait_ultra_4k` | Nâng độ phân giải video nhiều ảnh | 4K |
+| `veo_3_1_r2v_fast_landscape_ultra_4k` | Nâng độ phân giải video nhiều ảnh | 4K |
+| `veo_3_1_r2v_fast_portrait_ultra_1080p` | Nâng độ phân giải video nhiều ảnh | 1080P |
+| `veo_3_1_r2v_fast_landscape_ultra_1080p` | Nâng độ phân giải video nhiều ảnh | 1080P |
 
-## 📡 API 使用示例（需要使用流式）
+## 📡 Ví dụ sử dụng API (cần dùng streaming)
 
-> 除了下方 `OpenAI-compatible` 示例，服务也支持 Gemini 官方格式：
+> Ngoài các ví dụ `OpenAI-compatible` bên dưới, dịch vụ cũng hỗ trợ định dạng chính thức của Gemini:
 > - `POST /v1beta/models/{model}:generateContent`
 > - `POST /models/{model}:generateContent`
 > - `POST /v1beta/models/{model}:streamGenerateContent`
 > - `POST /models/{model}:streamGenerateContent`
 >
-> Gemini 官方格式支持以下认证方式：
+> Định dạng chính thức của Gemini hỗ trợ các cách xác thực sau:
 > - `Authorization: Bearer <api_key>`
 > - `x-goog-api-key: <api_key>`
 > - `?key=<api_key>`
 >
-> Gemini 官方图片请求体已兼容：
+> Body yêu cầu ảnh chính thức của Gemini đã được hỗ trợ:
 > - `systemInstruction`
 > - `contents[].parts[].text`
 > - `contents[].parts[].inlineData`
@@ -464,10 +458,10 @@ Nano Banana 2 Lite 使用 `gemini-3.1-flash-lite-image-*`，比例及分辨率�
 > - `generationConfig.imageConfig.aspectRatio`
 > - `generationConfig.imageConfig.imageSize`
 
-### Gemini 官方 generateContent（文生图）
+### Gemini chính thức generateContent (tạo ảnh từ văn bản)
 
-> 已使用真实 Token 实测通过。
-> 如需流式返回，可将路径替换为 `:streamGenerateContent?alt=sse`。
+> Đã thử thực tế thành công bằng Token thật.
+> Nếu cần trả về dạng streaming, thay đường dẫn bằng `:streamGenerateContent?alt=sse`.
 
 ```bash
 curl -X POST "http://localhost:8000/models/gemini-3.1-flash-image:generateContent" \
@@ -486,7 +480,7 @@ curl -X POST "http://localhost:8000/models/gemini-3.1-flash-image:generateConten
         "role": "user",
         "parts": [
           {
-            "text": "一颗放在木桌上的红苹果，棚拍光线，极简背景"
+            "text": "Một quả táo đỏ đặt trên bàn gỗ, ánh sáng studio, nền tối giản"
           }
         ]
       }
@@ -501,7 +495,7 @@ curl -X POST "http://localhost:8000/models/gemini-3.1-flash-image:generateConten
   }'
 ```
 
-### 文生图
+### Tạo ảnh từ văn bản
 
 ```bash
 curl -X POST "http://localhost:8000/v1/chat/completions" \
@@ -512,14 +506,14 @@ curl -X POST "http://localhost:8000/v1/chat/completions" \
     "messages": [
       {
         "role": "user",
-        "content": "一只可爱的猫咪在花园里玩耍"
+        "content": "Một chú mèo dễ thương đang chơi trong khu vườn"
       }
     ],
     "stream": true
   }'
 ```
 
-### 图生图
+### Tạo ảnh từ ảnh
 
 ```bash
 curl -X POST "http://localhost:8000/v1/chat/completions" \
@@ -533,7 +527,7 @@ curl -X POST "http://localhost:8000/v1/chat/completions" \
         "content": [
           {
             "type": "text",
-            "text": "将这张图片变成水彩画风格"
+            "text": "Biến bức ảnh này thành phong cách tranh màu nước"
           },
           {
             "type": "image_url",
@@ -548,7 +542,7 @@ curl -X POST "http://localhost:8000/v1/chat/completions" \
   }'
 ```
 
-### 文生视频
+### Tạo video từ văn bản
 
 ```bash
 curl -X POST "http://localhost:8000/v1/chat/completions" \
@@ -559,14 +553,14 @@ curl -X POST "http://localhost:8000/v1/chat/completions" \
     "messages": [
       {
         "role": "user",
-        "content": "一只小猫在草地上追逐蝴蝶"
+        "content": "Một chú mèo con đuổi bướm trên bãi cỏ"
       }
     ],
     "stream": true
   }'
 ```
 
-### 首尾帧生成视频
+### Tạo video từ khung đầu và khung cuối
 
 ```bash
 curl -X POST "http://localhost:8000/v1/chat/completions" \
@@ -580,18 +574,18 @@ curl -X POST "http://localhost:8000/v1/chat/completions" \
         "content": [
           {
             "type": "text",
-            "text": "从第一张图过渡到第二张图"
+            "text": "Chuyển cảnh từ ảnh thứ nhất sang ảnh thứ hai"
           },
           {
             "type": "image_url",
             "image_url": {
-              "url": "data:image/jpeg;base64,<首帧base64>"
+              "url": "data:image/jpeg;base64,<base64_khung_dau>"
             }
           },
           {
             "type": "image_url",
             "image_url": {
-              "url": "data:image/jpeg;base64,<尾帧base64>"
+              "url": "data:image/jpeg;base64,<base64_khung_cuoi>"
             }
           }
         ]
@@ -601,11 +595,11 @@ curl -X POST "http://localhost:8000/v1/chat/completions" \
   }'
 ```
 
-### 多图生成视频
+### Tạo video từ nhiều ảnh
 
-> `R2V` 会由服务端自动组装新版视频请求体，调用方仍然使用 OpenAI 兼容输入即可。
-> 服务端会将横屏 `R2V` 自动映射到最新的 `*_landscape` 上游模型键。
-> 当前最多传 **3 张参考图**。
+> `R2V` sẽ được máy chủ tự ghép thành body yêu cầu video phiên bản mới, bên gọi vẫn dùng đầu vào tương thích OpenAI như bình thường.
+> Máy chủ tự ánh xạ `R2V` ngang sang khoá model upstream `*_landscape` mới nhất.
+> Hiện truyền tối đa **3 ảnh tham chiếu**.
 
 ```bash
 curl -X POST "http://localhost:8000/v1/chat/completions" \
@@ -619,24 +613,24 @@ curl -X POST "http://localhost:8000/v1/chat/completions" \
         "content": [
           {
             "type": "text",
-            "text": "以三张参考图的人物和场景为基础，生成一段镜头平滑推进的竖屏视频"
+            "text": "Dựa trên nhân vật và bối cảnh của ba ảnh tham chiếu, tạo một video dọc với chuyển động camera tiến lại gần mượt mà"
           },
           {
             "type": "image_url",
             "image_url": {
-              "url": "data:image/jpeg;base64/<参考图1base64>"
+              "url": "data:image/jpeg;base64,<base64_anh_tham_chieu_1>"
             }
           },
           {
             "type": "image_url",
             "image_url": {
-              "url": "data:image/jpeg;base64/<参考图2base64>"
+              "url": "data:image/jpeg;base64,<base64_anh_tham_chieu_2>"
             }
           },
           {
             "type": "image_url",
             "image_url": {
-              "url": "data:image/jpeg;base64/<参考图3base64>"
+              "url": "data:image/jpeg;base64,<base64_anh_tham_chieu_3>"
             }
           }
         ]
@@ -648,30 +642,31 @@ curl -X POST "http://localhost:8000/v1/chat/completions" \
 
 ---
 
-## 📄 许可证
+## 📄 Giấy phép
 
-本项目采用 MIT 许可证。详见 [LICENSE](LICENSE) 文件。
+Dự án này dùng giấy phép MIT. Xem chi tiết trong tệp [LICENSE](LICENSE).
 
 ---
 
-## 🙏 致谢 / Ghi công
+## 🙏 Ghi công
 
 - [TheSmallHanCat/flow2api](https://github.com/TheSmallHanCat/flow2api): dự án gốc mà bản này phát triển từ đó (MIT)
-- [PearNoDec](https://github.com/PearNoDec) 提供的YesCaptcha打码方案
-- [raomaiping](https://github.com/raomaiping) 提供的无头打码方案
+- [PearNoDec](https://github.com/PearNoDec) cung cấp giải pháp captcha YesCaptcha
+- [raomaiping](https://github.com/raomaiping) cung cấp giải pháp giải captcha không giao diện
 - Các tác giả của [muse2api](https://github.com/www222fff/muse2api), cổng mà phần Muse gọi tới
-感谢所有贡献者和使用者的支持！
+
+Cảm ơn sự ủng hộ của tất cả những người đóng góp và người dùng!
 
 ---
 
-## 📞 联系方式
+## 📞 Liên hệ
 
 - Issue của bản này: [sonle0311/flow2api](https://github.com/sonle0311/flow2api/issues)
 - Issue của dự án gốc: [TheSmallHanCat/flow2api](https://github.com/TheSmallHanCat/flow2api/issues)
 
 ---
 
-**⭐ 如果这个项目对你有帮助，请给个 Star！**
+**⭐ Nếu dự án này hữu ích với bạn, hãy tặng một Star nhé!**
 
 ## Star History
 
