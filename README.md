@@ -11,7 +11,28 @@
 
 </div>
 
-## ❤️赞助商
+**Flow2API của sonle0311** là cổng API tương thích OpenAI cho Google Flow (ảnh và video) và Muse (muse.ai): hàng đợi có giới hạn, khoá API riêng cho từng client, job API chạy lại an toàn, giao diện quản trị và Studio, cùng skill cho coding agent.
+
+> **Nguồn gốc / Origin.** Dự án phát triển từ [Flow2API](https://github.com/TheSmallHanCat/flow2api) của [TheSmallHanCat](https://github.com/TheSmallHanCat) (giấy phép MIT, bản quyền gốc được giữ nguyên trong [LICENSE](LICENSE)). Phần cốt lõi (đăng nhập tài khoản Flow, tạo ảnh/video qua API tương thích OpenAI và Gemini, giao diện quản lý Token) là của tác giả gốc; những phần thêm vào được liệt kê dưới đây. This project is based on the original Flow2API by TheSmallHanCat (MIT); the original copyright notice is kept in LICENSE.
+
+## 🧭 Phiên bản này thêm gì so với dự án gốc
+
+Lần gộp cuối với nhánh gốc là commit `c557d17` (17/11/2026). Danh sách dưới đây lấy từ lịch sử commit của repo này:
+
+- **Hàng đợi và giới hạn:** hàng đợi nhận yêu cầu có trần, trả `429` kèm `Retry-After`; khoá API riêng cho từng client với danh sách model được phép, giới hạn tốc độ/đồng thời và ngân sách credit hàng tháng.
+- **Job API** `/v1/jobs`: gửi kèm `Idempotency-Key`, chạy lại sau khi mất kết nối không bị tính phí hai lần.
+- **Model của Flow:** theo bảng model sống của Flow (có công cụ so sánh), Omni 1.2 nối dài/sửa video và Frames to Video (khung đầu, hoặc đầu và cuối), Veo 3.1 Lite [Lower Priority]; yêu cầu bị từ chối model sẽ chuyển sang tài khoản khác.
+- **Tài khoản và đăng nhập:** đăng nhập bằng trình duyệt riêng cho từng tài khoản, mint reCAPTCHA trong profile Chrome của chính tài khoản (`managed`), phát hiện tài khoản hạ xuống gói Free, tài khoản bị khoá do lỗi liên tiếp tự nghỉ rồi dùng lại, bộ nhớ đệm ảnh tham chiếu đã tải lên.
+- **Giám sát:** nhật ký yêu cầu có bộ lọc, tóm tắt và thời gian lưu; sổ credit theo client/model; cảnh báo webhook; theo dõi thay đổi bảng model.
+- **Giao diện:** console mới (`/console`) có Studio, trang quản trị có thêm tiếng Việt, tab skill cho agent.
+- **Muse (tuỳ chọn, mặc định tắt):** trả lời các model `muse-chat`, `muse-image`, `muse-video` qua cổng [muse2api](https://github.com/sonle0311/muse2api); quản lý tài khoản muse.ai, hạn mức và Studio nằm ngay trong giao diện (xem mục Muse bên dưới).
+- **Skill cho coding agent:** `flow2api` (client tạo ảnh/video, gồm Muse) và `flow2api-gateway-ops` (vận hành gateway) trong `.agents/skills/`.
+
+Dự án gốc vẫn được phát triển riêng. Bản này không tự động theo kịp nhánh gốc; các bản sửa lỗi của gốc được xem xét và gộp có chọn lọc.
+
+## ❤️ Nhà tài trợ của dự án gốc
+
+*Lời cảm ơn dưới đây dành cho dự án gốc của TheSmallHanCat; bản của sonle0311 không nhận tài trợ từ họ.*
 
 <table>
 <tr>
@@ -68,7 +89,7 @@
 
 ```bash
 # 克隆项目
-git clone https://github.com/TheSmallHanCat/flow2api.git
+git clone https://github.com/sonle0311/flow2api.git
 cd flow2api
 
 # 启动服务
@@ -118,7 +139,7 @@ docker compose -f docker-compose.headed.yml logs -f
 
 ```bash
 # 克隆项目
-git clone https://github.com/TheSmallHanCat/flow2api.git
+git clone https://github.com/sonle0311/flow2api.git
 cd flow2api
 
 # 创建虚拟环境
@@ -633,17 +654,20 @@ curl -X POST "http://localhost:8000/v1/chat/completions" \
 
 ---
 
-## 🙏 致谢
+## 🙏 致谢 / Ghi công
 
+- [TheSmallHanCat/flow2api](https://github.com/TheSmallHanCat/flow2api): dự án gốc mà bản này phát triển từ đó (MIT)
 - [PearNoDec](https://github.com/PearNoDec) 提供的YesCaptcha打码方案
 - [raomaiping](https://github.com/raomaiping) 提供的无头打码方案
+- Các tác giả của [muse2api](https://github.com/www222fff/muse2api), cổng mà phần Muse gọi tới
 感谢所有贡献者和使用者的支持！
 
 ---
 
 ## 📞 联系方式
 
-- 提交 Issue：[GitHub Issues](https://github.com/TheSmallHanCat/flow2api/issues)
+- Issue của bản này: [sonle0311/flow2api](https://github.com/sonle0311/flow2api/issues)
+- Issue của dự án gốc: [TheSmallHanCat/flow2api](https://github.com/TheSmallHanCat/flow2api/issues)
 
 ---
 
@@ -651,4 +675,4 @@ curl -X POST "http://localhost:8000/v1/chat/completions" \
 
 ## Star History
 
-[![Star History Chart](https://star-history.dera.page/svg?repos=TheSmallHanCat/flow2api&type=date&legend=top-left)](https://star-history.dera.page/#TheSmallHanCat/flow2api&type=date&legend=top-left)
+[![Star History Chart](https://star-history.dera.page/svg?repos=sonle0311/flow2api&type=date&legend=top-left)](https://star-history.dera.page/#sonle0311/flow2api&type=date&legend=top-left)
